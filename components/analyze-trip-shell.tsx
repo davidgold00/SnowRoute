@@ -315,7 +315,7 @@ export function AnalyzeTripShell() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <RiskPill label={analysis.summary.overallLabel} />
-                <RecommendationPill recommendation={analysis.summary.recommendation} />
+                <RecommendationPill recommendation={analysis.summary.recommendation} incomplete={analysis.summary.dataQuality.incompleteWeatherSamples > 0} />
               </div>
             </div>
 

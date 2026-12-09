@@ -7,7 +7,7 @@ const highlights = [
   },
   {
     title: "Simple route summary",
-    body: "See the overall risk, the rough spots, and a plain recommendation in one view.",
+    body: "See the modeled weather score and which parts of the drive warrant a closer check.",
   },
   {
     title: "Built for winter trips",
@@ -26,7 +26,7 @@ export default function Home() {
               Clearer decisions for snowy drives.
             </h1>
             <p className="max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-              SnowRoute checks weather risk along the route, not just at the start and finish.
+              SnowRoute matches forecasts to the time you expect to reach each part of the route. It does not verify current road conditions.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link

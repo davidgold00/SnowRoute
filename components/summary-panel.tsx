@@ -1,4 +1,5 @@
 import { RecommendationPill, RiskPill } from "@/components/status-pill";
+import { forecastLimit, forecastTier } from "@/lib/forecast-copy";
 import type { RouteAnalysisResponse } from "@/lib/types";
 
 function formatDuration(totalMinutes: number) {
@@ -58,7 +59,7 @@ export function SummaryPanel({
           </h2>
           <p className="max-w-md text-sm leading-6 text-slate-300">
             Once you analyze a drive, SnowRoute will highlight the worst segment, the
-            hazard windows worth watching, and the clearest travel recommendation.
+            and the forecast windows worth checking.
           </p>
         </div>
 
@@ -84,6 +85,8 @@ export function SummaryPanel({
     (segment) => segment.id === analysis.summary.worstSegmentId,
   );
   const qualityNotes = buildQualityNotes(analysis);
+  const incomplete = analysis.summary.dataQuality.incompleteWeatherSamples > 0;
+  const tier = forecastTier(analysis.summary.recommendation, incomplete);
 
   return (
     <aside className="glass-panel rounded-2xl p-6 lg:p-7">
@@ -97,12 +100,12 @@ export function SummaryPanel({
               {analysis.summary.overallScore}
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              overall winter driving risk across the sampled route
+              modeled weather hazard across the sampled route (out of 100)
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
             <RiskPill label={analysis.summary.overallLabel} />
-            <RecommendationPill recommendation={analysis.summary.recommendation} />
+            <RecommendationPill recommendation={analysis.summary.recommendation} incomplete={incomplete} />
           </div>
         </div>
       </div>
@@ -137,20 +140,15 @@ export function SummaryPanel({
 
       <div className="mt-6 rounded-xl border border-white/10 bg-[linear-gradient(160deg,rgba(139,232,199,0.14),rgba(255,255,255,0.03))] p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-100/80">
-          Recommendation
+          Forecast interpretation
         </p>
         <p className="mt-3 text-lg font-semibold text-white">
-          {analysis.summary.recommendation}
+          {tier.title}
         </p>
-        <p className="mt-2 text-sm leading-6 text-slate-200">
-          {analysis.summary.recommendation === "Safe"
-            ? "Forecast conditions stay mostly manageable along the route with no sustained high-risk windows."
-            : analysis.summary.recommendation === "Use caution"
-              ? "Some portions of the drive show meaningful winter hazards, but severe windows are not dominant."
-              : analysis.summary.recommendation === "Delay recommended"
-                ? "SnowRoute found high-risk or brief severe conditions that make a schedule shift worth considering."
-                : "Severe hazards persist for a meaningful stretch of the trip, making travel avoidance the safer call."}
-        </p>
+        <p className="mt-2 text-sm leading-6 text-slate-200">{forecastLimit}</p>
+        {incomplete && <p className="mt-2 text-sm font-semibold text-amber-100">
+          Some sampled locations lack forecast inputs. A low score may reflect missing data.
+        </p>}
       </div>
 
       <div className="mt-6 space-y-3">
@@ -186,7 +184,7 @@ export function SummaryPanel({
           </div>
         ) : (
           <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm text-slate-300">
-            No sustained high-risk windows were detected across the analyzed route.
+            No high-hazard windows were flagged in the available forecast inputs.
           </div>
         )}
       </div>

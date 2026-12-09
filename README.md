@@ -1,6 +1,8 @@
 # SnowRoute
 
-SnowRoute is a production-grade winter driving risk analyzer built with Next.js App Router. It evaluates a route across both space and time: the app samples checkpoints along the drive, estimates the ETA for each checkpoint, fetches forecast data for that specific place and time, and produces a transparent winter driving risk score for every segment.
+SnowRoute is a winter trip-planning prototype. It compares hourly forecasts with estimated arrival times at points along a route so a traveler can see which stretches warrant a closer check.
+
+**The score is a forecast-based heuristic, not a road-safety rating.** It has not been validated against pavement observations, closures, or crashes. A low score cannot rule out icy roads, missing forecasts, or changing conditions.
 
 ## Stack
 
@@ -18,28 +20,22 @@ SnowRoute is a production-grade winter driving risk analyzer built with Next.js 
 1. Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
-2. Create a local environment file:
-
-```bash
-cp .env.example .env.local
-```
-
-3. Add your OpenRouteService API key to `.env.local`:
+2. Create `.env.local` and add your OpenRouteService API key:
 
 ```bash
 ORS_API_KEY=your_key_here
 ```
 
-4. Start the app:
+3. Start the app:
 
 ```bash
 npm run dev
 ```
 
-5. Open `http://localhost:3000`.
+4. Open `http://localhost:3000`.
 
 ## Architecture
 
@@ -94,12 +90,7 @@ Risk labels:
 - `50-74`: High
 - `75-100`: Severe
 
-Trip recommendation rules:
-
-- `Safe`: low overall risk and no sustained High or Severe segments
-- `Use caution`: moderate overall risk or non-severe hazard windows
-- `Delay recommended`: high overall risk or a brief Severe window
-- `Avoid travel`: overall Severe risk or Severe windows covering at least 20% of the route
+The trip view describes **lower, elevated, high, or severe modeled weather hazard**. When input weather is incomplete, the lowest tier is shown as **Incomplete forecast coverage** instead. These are descriptions of the model, not directions to drive, delay, or cancel. The existing API response codes and scoring thresholds are unchanged.
 
 ## Time-Aware Weather Matching
 

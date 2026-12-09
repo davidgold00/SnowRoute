@@ -1,3 +1,4 @@
+import { forecastTier } from "@/lib/forecast-copy";
 import type { Recommendation, RiskLabel } from "@/lib/types";
 
 function pillClasses(tone: string) {
@@ -10,8 +11,6 @@ function pillClasses(tone: string) {
       return "border-orange-300/35 bg-orange-400/12 text-orange-100";
     case "severe":
       return "border-rose-300/35 bg-rose-500/14 text-rose-100";
-    case "safe":
-      return "border-emerald-300/35 bg-emerald-400/12 text-emerald-100";
     case "warning":
       return "border-amber-300/35 bg-amber-400/12 text-amber-100";
     case "danger":
@@ -54,15 +53,11 @@ export function RiskPill({ label }: { label: RiskLabel }) {
 
 export function RecommendationPill({
   recommendation,
+  incomplete = false,
 }: {
   recommendation: Recommendation;
+  incomplete?: boolean;
 }) {
-  const tone =
-    recommendation === "Safe"
-      ? "safe"
-      : recommendation === "Use caution"
-        ? "warning"
-        : "danger";
-
-  return <BasePill tone={tone}>{recommendation}</BasePill>;
+  const { title, tone } = forecastTier(recommendation, incomplete);
+  return <BasePill tone={tone}>{title}</BasePill>;
 }
