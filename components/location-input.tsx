@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { useGeocodeSearch } from "@/hooks/use-geocode-search";
+import { parseCoordinateStop } from "@/lib/location-coordinates";
 import type { LocationSuggestion } from "@/lib/types";
 
 type LocationInputProps = {
@@ -27,13 +28,14 @@ export function LocationInput({
   const inputId = useId();
   const listboxId = `${inputId}-suggestions`;
   const [hasFocus, setHasFocus] = useState(false);
+  const coordinates = parseCoordinateStop(value);
   const shouldSearch =
-    !disabled &&
+    !disabled && !coordinates &&
     value.trim().length >= 2 &&
     (!selectedLocation || selectedLocation.label.trim() !== value.trim());
   const { suggestions, isLoading, error } = useGeocodeSearch(value, shouldSearch);
   const showDropdown =
-    hasFocus && shouldSearch && (isLoading || suggestions.length > 0 || Boolean(error));
+    hasFocus && shouldSearch;
 
   return (
     <div
@@ -82,7 +84,10 @@ export function LocationInput({
         </p>
       ) : (
         <p className="min-h-4 text-xs text-slate-500">
-          Select a suggestion so SnowRoute can pin a precise route.
+          Select a suggestion or enter decimal latitude, longitude.
+          {coordinates && <button type="button" disabled={disabled}
+            className="ml-2 text-cyan-200 underline underline-offset-2"
+            onClick={() => onSelect(coordinates)}>Use coordinates</button>}
         </p>
       )}
       {showDropdown ? (

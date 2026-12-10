@@ -7,6 +7,9 @@ function decodeValue(encoded: string, startIndex: number) {
 
   while (index < encoded.length) {
     const byte = encoded.charCodeAt(index) - 63;
+    if (byte < 0 || byte > 63 || shift > 25) {
+      throw new Error("Invalid encoded polyline.");
+    }
     index += 1;
     result |= (byte & 0x1f) << shift;
     shift += 5;
@@ -41,10 +44,11 @@ export function decodePolyline(encoded: string, precision = 5): Coordinate[] {
     lon += lonChunk.delta;
     index = lonChunk.nextIndex;
 
-    coordinates.push({
-      lat: lat / factor,
-      lon: lon / factor,
-    });
+    const decoded = { lat: lat / factor, lon: lon / factor };
+    if (Math.abs(decoded.lat) > 90 || Math.abs(decoded.lon) > 180) {
+      throw new Error("Encoded polyline contains an out-of-range coordinate.");
+    }
+    coordinates.push(decoded);
   }
 
   return coordinates;

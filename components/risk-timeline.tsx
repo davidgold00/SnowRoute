@@ -17,7 +17,7 @@ import type { RouteSample } from "@/lib/types";
 type ChartPoint = {
   id: string;
   distanceKm: number;
-  score: number;
+  score: number | null;
   etaDisplay: string;
   label: RouteSample["label"];
   weatherSummary: string;
@@ -62,7 +62,8 @@ export function RiskTimeline({
   const chartData: ChartPoint[] = samples.map((sample) => ({
     id: sample.id,
     distanceKm: sample.distanceKm,
-    score: sample.score,
+    score: sample.weather.source === "unavailable" || sample.weather.visibilityKm === null ||
+      sample.weather.snowfallCm === null ? null : sample.score,
     etaDisplay: sample.etaDisplay,
     label: sample.label,
     weatherSummary: sample.weather.summary,
@@ -121,7 +122,8 @@ export function RiskTimeline({
             <ReferenceLine y={75} stroke="rgba(244,63,94,0.25)" strokeDasharray="4 4" />
             <Tooltip content={<TimelineTooltip />} cursor={{ stroke: "#95d5ff", strokeWidth: 1 }} />
             <Area
-              type="monotone"
+              type="linear"
+              connectNulls={false}
               dataKey="score"
               stroke="#95d5ff"
               strokeWidth={3}

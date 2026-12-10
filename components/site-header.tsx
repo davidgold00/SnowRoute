@@ -58,7 +58,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/8 bg-[#071012]/78 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-4">
           <Link
             href="/"
@@ -74,7 +74,7 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <nav className="flex items-center gap-2">
+        <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1 sm:gap-2">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
 

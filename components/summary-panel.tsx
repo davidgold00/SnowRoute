@@ -58,8 +58,7 @@ export function SummaryPanel({
             Ready when the route is
           </h2>
           <p className="max-w-md text-sm leading-6 text-slate-300">
-            Once you analyze a drive, SnowRoute will highlight the worst segment, the
-            and the forecast windows worth checking.
+            Once you analyze a drive, SnowRoute will highlight the worst segment and the forecast windows worth checking.
           </p>
         </div>
 
@@ -86,6 +85,7 @@ export function SummaryPanel({
   );
   const qualityNotes = buildQualityNotes(analysis);
   const incomplete = analysis.summary.dataQuality.incompleteWeatherSamples > 0;
+  const noForecast = analysis.summary.dataQuality.unmatchedSamples === analysis.samples.length;
   const tier = forecastTier(analysis.summary.recommendation, incomplete);
 
   return (
@@ -97,14 +97,14 @@ export function SummaryPanel({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-4xl font-semibold leading-none tracking-tight text-white">
-              {analysis.summary.overallScore}
+              {noForecast ? "No forecast" : analysis.summary.overallScore}
             </h2>
             <p className="mt-2 text-sm text-slate-400">
               modeled weather hazard across the sampled route (out of 100)
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <RiskPill label={analysis.summary.overallLabel} />
+            {!incomplete && <RiskPill label={analysis.summary.overallLabel} />}
             <RecommendationPill recommendation={analysis.summary.recommendation} incomplete={incomplete} />
           </div>
         </div>
@@ -126,14 +126,14 @@ export function SummaryPanel({
         <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Average sample</p>
           <p className="mt-2 text-2xl font-semibold text-white">
-            {analysis.summary.averageScore}
+            {noForecast ? "Unavailable" : analysis.summary.averageScore}
           </p>
         </div>
         <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Worst segment</p>
           <div className="mt-2 flex items-center gap-3">
-            <p className="text-2xl font-semibold text-white">{analysis.summary.maxScore}</p>
-            {worstSegment ? <RiskPill label={worstSegment.label} /> : null}
+            <p className="text-2xl font-semibold text-white">{noForecast ? "Unavailable" : analysis.summary.maxScore}</p>
+            {worstSegment && !incomplete ? <RiskPill label={worstSegment.label} /> : null}
           </div>
         </div>
       </div>

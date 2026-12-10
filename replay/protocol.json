@@ -1,0 +1,23 @@
+{
+  "corridor": "Cleveland to Buffalo, northeast on I-90, fixed airport proxy itinerary",
+  "stations": [
+    {"code":"KCLE","isd":"72524014820","lat":41.406,"lon":-81.852,"eta_hours":0},
+    {"code":"KERI","isd":"72526014860","lat":42.080,"lon":-80.182,"eta_hours":2},
+    {"code":"KDKK","isd":"74498914747","lat":42.493,"lon":-79.276,"eta_hours":3},
+    {"code":"KBUF","isd":"72528014733","lat":42.940,"lon":-78.736,"eta_hours":4}
+  ],
+  "events": [
+    {"name":"2024 Lake Erie lake effect","split":"development","first_utc_day":"2024-11-29","days":1,"reference":"https://www.weather.gov/cle/event_20241128_1203"},
+    {"name":"2022 February winter storm","split":"holdout","first_utc_day":"2022-02-03","days":2,"reference":"https://www.weather.gov/cle/localevents"},
+    {"name":"2022 December blizzard","split":"holdout","first_utc_day":"2022-12-23","days":2,"reference":"https://www.weather.gov/cle/localevents"},
+    {"name":"2024 January winter storm","split":"holdout","first_utc_day":"2024-01-19","days":2,"reference":"https://www.weather.gov/cle/localevents"},
+    {"name":"2024 March lake effect","split":"holdout","first_utc_day":"2024-03-10","days":1,"reference":"https://www.weather.gov/cle/localevents"}
+  ],
+  "decision_hours_utc":[0,6,12,18],
+  "delay_hours":[0,1,2],
+  "issuance_buffer_hours":2,
+  "observation_tolerance_minutes":30,
+  "forecast_low_visibility_m":1609.344,
+  "observation_low_visibility_m":1609,
+  "improvement_target":0.20
+}

@@ -30,7 +30,7 @@ export function SegmentTable({
           </h2>
         </div>
         <p className="max-w-md text-sm leading-6 text-slate-300">
-          Click any row to highlight that checkpoint on the map and timeline.
+          Select a checkpoint to highlight that checkpoint on the map and timeline.
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export function SegmentTable({
                     }`}
                   >
                     <td className="px-4 py-4 align-top">
-                      <div className="text-sm font-medium text-white">{sample.etaDisplay}</div>
+                      <div className="text-sm font-medium text-white"><button type="button" aria-pressed={isActive} onClick={(event) => { event.stopPropagation(); onSelectSample(sample.id); }} className="whitespace-nowrap underline-offset-2 hover:underline focus-visible:underline">{sample.etaDisplay}</button></div>
                       <div className="mt-1 text-xs text-slate-400">
                         {sample.pointTimeZone}
                       </div>
@@ -75,7 +75,7 @@ export function SegmentTable({
                         {sample.weather.condition}
                       </div>
                       <div className="mt-1 text-xs text-slate-400">
-                        {sample.explanationFactors[0] ?? "No major hazard signal detected"}
+                        {sample.explanationFactors[0] ?? (sample.weather.source === "unavailable" ? "Forecast data missing" : "No dominant hazard in available data")}
                       </div>
                     </td>
                     <td className="px-4 py-4 align-top text-sm text-slate-200">
@@ -86,8 +86,11 @@ export function SegmentTable({
                     </td>
                     <td className="px-4 py-4 align-top">
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold text-white">{sample.score}</span>
-                        <RiskPill label={sample.label} />
+                        {sample.weather.source === "unavailable" || sample.weather.visibilityKm === null ||
+                        sample.weather.snowfallCm === null
+                          ? <span className="text-sm text-slate-300">Incomplete forecast</span>
+                          : <><span className="text-sm font-semibold text-white">{sample.score}</span>
+                            <RiskPill label={sample.label} /></>}
                       </div>
                     </td>
                   </tr>

@@ -28,6 +28,10 @@ function lerp(start: number, end: number, amount: number) {
   return start + (end - start) * amount;
 }
 
+export function longitudeDelta(from: number, to: number) {
+  return ((to - from + 540) % 360) - 180;
+}
+
 export function haversineDistanceKm(a: Coordinate, b: Coordinate) {
   const earthRadiusKm = 6371;
   const lat1 = (a.lat * Math.PI) / 180;
@@ -35,9 +39,9 @@ export function haversineDistanceKm(a: Coordinate, b: Coordinate) {
   const deltaLat = ((b.lat - a.lat) * Math.PI) / 180;
   const deltaLon = ((b.lon - a.lon) * Math.PI) / 180;
 
-  const haversineValue =
-    Math.sin(deltaLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2;
+  const haversineValue = clamp(
+    Math.sin(deltaLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2, 0, 1,
+  );
 
   return (
     earthRadiusKm *
@@ -125,11 +129,8 @@ export function interpolateAlongRoute(
         coordinates[upperIndex].lat,
         segmentFraction,
       ),
-      lon: lerp(
-        coordinates[lowerIndex].lon,
-        coordinates[upperIndex].lon,
-        segmentFraction,
-      ),
+      lon: longitudeDelta(0, coordinates[lowerIndex].lon +
+        longitudeDelta(coordinates[lowerIndex].lon, coordinates[upperIndex].lon) * segmentFraction),
     },
     segmentIndex: lowerIndex,
     segmentFraction,

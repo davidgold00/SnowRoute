@@ -4,6 +4,21 @@ SnowRoute is a winter trip-planning prototype. It compares hourly forecasts with
 
 **The score is a forecast-based heuristic, not a road-safety rating.** It has not been validated against pavement observations, closures, or crashes. A low score cannot rule out icy roads, missing forecasts, or changing conditions.
 
+## Compare departure windows
+
+Choose a planned departure and a maximum wait of zero, one or two hours. SnowRoute holds the route and travel-time estimate fixed, retrieves one weather series per rounded location for the analysis, and compares the ETA at each checkpoint under every option. The live provider blends forecast runs; this is a shared snapshot per location, not a claim that the live app uses one identified model issuance worldwide.
+
+The comparison counts checkpoints below **1 mile of visibility**. A forecast more than 30 minutes from an ETA does not count as covered for this comparison. If any option lacks coverage at any checkpoint, the app shows counts and coverage but does not rank the windows. When counts tie, the earliest window takes precedence. View any window on the map to inspect snowfall, wind and other weather hazards separately.
+
+**Historical test: 10% fewer observed low-visibility checkpoints, below the 20% target.** The rule using archived NOAA HRRR forecasts produced 9 versus 10 leaving at the planned time across 18 complete decisions on four held-out storms (72 checkpoints per option). Fixed one- and two-hour waits produced 7 and 8, respectively. Ten of 28 decisions lacked complete evidence and the improvement came from one decision. This is a regional test of the rule, not validation of live Open-Meteo forecasts, universal coverage, or safer driving. [Methods, source timestamps and reproducible data](replay/README.md)
+
+### Coverage and limits
+
+- Origin, destination and up to eight waypoints can use search results or decimal latitude/longitude. Routes require a connected path in OpenRouteService's driving graph and must be within [its hosted limits](https://openrouteservice.org/restrictions/). There is no straight-line fallback when directions fail.
+- Checkpoints sample the route; they do not cover every road segment. Arrival estimates assume constant progress by distance and do not capture traffic, waypoint dwell, closures or weather-related slowdowns.
+- All departures must be within 15 days. The provider may not have visibility for every location or lead time; a trip near the end of the horizon can extend beyond it. Missing values are not evidence of favorable weather.
+- Route and search inputs are sent to the routing provider. Rounded checkpoints are sent to the forecast provider. No credentials belong in the repository or browser.
+
 ## Stack
 
 - Next.js App Router with TypeScript strict mode
@@ -16,6 +31,8 @@ SnowRoute is a winter trip-planning prototype. It compares hourly forecasts with
 - Vitest for unit coverage
 
 ## Setup
+
+Use Node.js 22.12 or newer. See the [reliability audit](docs/reliability-audit.md) for checks and limits.
 
 1. Install dependencies:
 
@@ -99,18 +116,22 @@ This is the product's core differentiator:
 1. The route geometry is decoded and sampled evenly across the drive.
 2. ETA is estimated for each sample by distance ratio across the total route duration.
 3. Sample ETA is stored in UTC.
-4. Open-Meteo forecasts are fetched for rounded route checkpoints with hourly data in each location’s local timezone.
-5. Forecast rows are converted back to UTC for reliable comparison.
-6. The nearest hourly forecast within a 2-hour tolerance is matched to the route checkpoint.
+4. Open-Meteo forecasts are fetched for rounded route checkpoints with UTC epoch timestamps and local time-zone metadata.
+5. UTC matching distinguishes repeated local times during daylight-saving transitions.
+6. Broader hazard detail retains the nearest hourly forecast within two hours; only matches within 30 minutes qualify for the departure comparison.
 
 If snowfall or visibility are missing, the app continues and surfaces data-quality notes instead of failing the whole analysis.
 
 ## Testing
 
-Run the unit suite with:
+Run the application tests and independent historical replay with:
 
 ```bash
-npm run test
+npm test
+npm run lint
+npm run build
+python3 replay/run.py
+python3 -m unittest discover -s replay -v
 ```
 
 Covered areas:
@@ -124,7 +145,8 @@ Covered areas:
 
 ## Future Improvements
 
-- add alternate-route comparison and side-by-side recommendation deltas
+- validate on more corridors and independent storms before using this rule to suggest a delay
+- use per-leg durations and optional dwell times for more realistic arrival estimates
 - persist recent analyses for trip planning workflows
 - add radar overlays and road-condition feeds where available
 - introduce saved thresholds or driver profiles for commercial fleets

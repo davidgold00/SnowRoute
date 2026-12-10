@@ -10,7 +10,8 @@ import {
   useMap,
 } from "react-leaflet";
 
-import type { RouteAnalysisResponse } from "@/lib/types";
+import { longitudeDelta } from "@/lib/sampling";
+import type { Coordinate, RouteAnalysisResponse } from "@/lib/types";
 
 function riskColor(label: string) {
   switch (label) {
@@ -27,21 +28,20 @@ function riskColor(label: string) {
   }
 }
 
-function FitBounds({ analysis }: { analysis: RouteAnalysisResponse }) {
+function routePositions(coordinates: Coordinate[]) {
+  let longitude = coordinates[0]?.lon ?? 0;
+  return coordinates.map((coordinate): [number, number] => {
+    longitude += longitudeDelta(longitude, coordinate.lon);
+    return [coordinate.lat, longitude];
+  });
+}
+
+function FitBounds({ coordinates }: { coordinates: Coordinate[] }) {
   const map = useMap();
 
   useEffect(() => {
-    const bounds = analysis.route.coordinates.map((coordinate) => [
-      coordinate.lat,
-      coordinate.lon,
-    ]) as [number, number][];
-
-    if (bounds.length > 0) {
-      map.fitBounds(bounds, {
-        padding: [36, 36],
-      });
-    }
-  }, [analysis, map]);
+    if (coordinates.length) map.fitBounds(routePositions(coordinates), { padding: [36, 36], maxZoom: 13 });
+  }, [coordinates, map]);
 
   return null;
 }
@@ -74,10 +74,13 @@ export default function RouteMap({
     );
   }
 
-  const routePath = analysis.route.coordinates.map((coordinate) => [
-    coordinate.lat,
-    coordinate.lon,
-  ]) as [number, number][];
+  const routePath = routePositions(analysis.route.coordinates);
+  const displayFrom = routePath[0][1];
+  const position = ({ lat, lon }: Coordinate): [number, number] =>
+    [lat, displayFrom + longitudeDelta(displayFrom, lon)];
+  const incompleteIds = new Set(analysis.samples.filter((sample) =>
+    sample.weather.source === "unavailable" || sample.weather.visibilityKm === null ||
+    sample.weather.snowfallCm === null).map((sample) => sample.id));
 
   return (
     <div className="map-shell overflow-hidden rounded-2xl border border-white/10">
@@ -91,17 +94,16 @@ export default function RouteMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <FitBounds analysis={analysis} />
+        <FitBounds coordinates={analysis.route.coordinates} />
         <Polyline positions={routePath} pathOptions={{ color: "#18304d", weight: 10 }} />
         {analysis.route.segments.map((segment) => (
           <Polyline
             key={segment.id}
-            positions={segment.coordinates.map((coordinate) => [
-              coordinate.lat,
-              coordinate.lon,
-            ])}
+            positions={segment.coordinates.map(position)}
             pathOptions={{
-              color: riskColor(segment.label),
+              color: incompleteIds.has(segment.fromSampleId) || incompleteIds.has(segment.toSampleId)
+                ? "#94a3b8" : riskColor(segment.label),
+              dashArray: incompleteIds.has(segment.fromSampleId) || incompleteIds.has(segment.toSampleId) ? "6 6" : undefined,
               weight: 7,
               opacity: 0.95,
             }}
@@ -113,12 +115,12 @@ export default function RouteMap({
           return (
             <CircleMarker
               key={sample.id}
-              center={[sample.coordinate.lat, sample.coordinate.lon]}
+              center={position(sample.coordinate)}
               radius={isActive ? 8 : 5}
               pathOptions={{
                 color: "#0b1322",
                 weight: 2,
-                fillColor: riskColor(sample.label),
+                fillColor: incompleteIds.has(sample.id) ? "#94a3b8" : riskColor(sample.label),
                 fillOpacity: 1,
               }}
               eventHandlers={{
@@ -130,10 +132,10 @@ export default function RouteMap({
                   <p className="text-sm font-semibold text-slate-900">{sample.etaDisplay}</p>
                   <p className="text-sm text-slate-700">{sample.weather.summary}</p>
                   <p className="text-xs text-slate-500">
-                    Risk {sample.score} • {sample.label}
+                    {incompleteIds.has(sample.id) ? "Incomplete forecast" : `Hazard ${sample.score} · ${sample.label}`}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {sample.explanationFactors.join(" • ") || "No major hazard signal detected"}
+                    {sample.explanationFactors.join(" • ") || (incompleteIds.has(sample.id) ? "" : "No major hazard signal detected")}
                   </p>
                 </div>
               </Popup>
@@ -141,6 +143,7 @@ export default function RouteMap({
           );
         })}
       </MapContainer>
+      {incompleteIds.size > 0 && <p className="px-4 py-2 text-sm text-slate-300">Gray markers or dashed sections indicate incomplete weather data.</p>}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 
 import { LocationInput } from "@/components/location-input";
-import type { LocationSuggestion } from "@/lib/types";
+import type { DelayMinutes, LocationSuggestion } from "@/lib/types";
 
 export type EditableStop = {
   id: string;
@@ -17,6 +17,8 @@ type RouteFormProps = {
   waypoints: EditableStop[];
   departureTimeLocal: string;
   timeZone: string;
+  maxDelayMinutes: DelayMinutes;
+  onMaxDelayChange: (value: DelayMinutes) => void;
   isSubmitting: boolean;
   onOriginChange: (value: string) => void;
   onOriginSelect: (suggestion: LocationSuggestion) => void;
@@ -45,6 +47,8 @@ export function RouteForm({
   waypoints,
   departureTimeLocal,
   timeZone,
+  maxDelayMinutes,
+  onMaxDelayChange,
   isSubmitting,
   onOriginChange,
   onOriginSelect,
@@ -146,7 +150,7 @@ export function RouteForm({
           </div>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || waypoints.length >= 8}
             onClick={onWaypointAdd}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-cyan-200/25 bg-cyan-300/10 px-3 text-sm font-semibold text-cyan-50 transition hover:border-cyan-100/45 hover:bg-cyan-300/16 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200/55 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -170,6 +174,7 @@ export function RouteForm({
                   </p>
                   <button
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => onWaypointRemove(waypoint.id)}
                     className="rounded-lg px-2 py-1 text-sm text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200/45"
                   >
@@ -234,16 +239,26 @@ export function RouteForm({
         </div>
 
         <div className="space-y-3">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300" htmlFor="max-delay">
+            Maximum wait to compare
+          </label>
+          <select id="max-delay" value={maxDelayMinutes} disabled={isSubmitting}
+            onChange={(event) => onMaxDelayChange(Number(event.target.value) as DelayMinutes)}
+            className="h-12 w-full rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white">
+            <option value={0}>No wait (planned departure only)</option>
+            <option value={60}>Up to 1 hour</option>
+            <option value={120}>Up to 2 hours</option>
+          </select>
           <button
             type="submit"
             disabled={!canAnalyze}
             className="flex h-14 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#b7f0ff,#5bd0f2_52%,#8be8c7)] px-5 text-sm font-bold uppercase tracking-[0.18em] text-slate-950 shadow-[0_14px_34px_rgba(91,208,242,0.22)] transition duration-200 hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-100 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none"
           >
-            {isSubmitting ? "Analyzing route..." : "Analyze route risk"}
+            {isSubmitting ? "Analyzing route..." : "Compare route weather"}
           </button>
           <p className="text-xs leading-5 text-slate-400">
             SnowRoute evaluates evenly spaced checkpoints, matches forecast time by ETA,
-            and surfaces the most dangerous windows first.
+            and flags higher modeled weather hazard.
           </p>
         </div>
       </div>

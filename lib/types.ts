@@ -10,12 +10,22 @@ export const geocodeQuerySchema = z.object({
   query: z.string().trim().min(2).max(120),
 });
 
+export const maxDelayMinutesSchema = z.union([z.literal(0), z.literal(60), z.literal(120)]);
+
 export const analyzeRouteInputSchema = z.object({
   origin: locationSchema,
   destination: locationSchema,
   waypoints: z.array(locationSchema).max(8).optional().default([]),
   departureTimeUtc: z.string().datetime({ offset: true }),
-  clientTimeZone: z.string().trim().min(1),
+  clientTimeZone: z.string().trim().min(1).max(100).refine((zone) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: zone });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Invalid time zone"),
+  maxDelayMinutes: maxDelayMinutesSchema.default(120),
 });
 
 export type Coordinate = {
@@ -29,6 +39,8 @@ export type LocationSuggestion = Coordinate & {
   country: string | null;
   region: string | null;
 };
+
+export type DelayMinutes = z.infer<typeof maxDelayMinutesSchema>;
 
 export type AnalyzeRouteInput = z.infer<typeof analyzeRouteInputSchema>;
 
@@ -117,6 +129,25 @@ export type RouteSummary = {
   dataQuality: DataQuality;
 };
 
+export type DepartureStatistics = {
+  offsetMinutes: DelayMinutes;
+  departureTimeUtc: string;
+  coveredCheckpoints: number;
+  lowVisibilityCheckpoints: number;
+  totalCheckpoints: number;
+};
+
+export type DepartureComparison =
+  | { status: "single-window" | "incomplete" | "no-improvement"; bestOffsetMinutes: null }
+  | { status: "lower-count"; bestOffsetMinutes: DelayMinutes };
+
+export type DepartureWindow = DepartureStatistics & {
+  samples: RouteSample[];
+  hazardWindows: HazardWindow[];
+  summary: RouteSummary;
+  segments: RouteSegment[];
+};
+
 export type RouteAnalysisResponse = {
   route: {
     coordinates: Coordinate[];
@@ -127,4 +158,6 @@ export type RouteAnalysisResponse = {
   samples: RouteSample[];
   hazardWindows: HazardWindow[];
   summary: RouteSummary;
+  departureWindows: DepartureWindow[];
+  departureComparison: DepartureComparison;
 };

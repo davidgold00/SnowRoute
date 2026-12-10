@@ -1,12 +1,13 @@
 import "server-only";
 
-import { differenceInCalendarDays } from "date-fns";
-import { fromZonedTime } from "date-fns-tz";
-
 import type { Coordinate, NormalizedWeatherSnapshot } from "@/lib/types";
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 const WEATHER_TTL_MS = 1000 * 60 * 15;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 5_000;
+const BATCH_TIMEOUT_MS = 12_000;
+const MAX_FORECAST_CACHE_ENTRIES = 384;
 const MAX_MATCH_DISTANCE_MS = 1000 * 60 * 60 * 2;
 
 type CacheEntry<T> = {
@@ -29,21 +30,6 @@ type ForecastRow = {
 type ForecastSeries = {
   timezone: string;
   rows: ForecastRow[];
-};
-
-type OpenMeteoResponse = {
-  timezone?: string;
-  hourly?: {
-    time?: string[];
-    temperature_2m?: Array<number | null>;
-    precipitation?: Array<number | null>;
-    snowfall?: Array<number | null>;
-    visibility?: Array<number | null>;
-    wind_speed_10m?: Array<number | null>;
-    wind_gusts_10m?: Array<number | null>;
-    weather_code?: Array<number | null>;
-    is_day?: Array<number | null>;
-  };
 };
 
 type WeatherMatch = {
@@ -89,10 +75,6 @@ const WEATHER_CODE_LABELS: Record<number, string> = {
   99: "Severe thunderstorm with hail",
 };
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
 function getCachedValue<T>(cache: Map<string, CacheEntry<T>>, key: string) {
   const cached = cache.get(key);
 
@@ -108,16 +90,75 @@ function getCachedValue<T>(cache: Map<string, CacheEntry<T>>, key: string) {
   return cached.value;
 }
 
-function setCachedValue<T>(
-  cache: Map<string, CacheEntry<T>>,
-  key: string,
-  ttlMs: number,
-  value: T,
-) {
-  cache.set(key, {
-    expiresAt: Date.now() + ttlMs,
-    value,
-  });
+function setCachedForecast(key: string, value: ForecastSeries) {
+  if (forecastCache.size >= MAX_FORECAST_CACHE_ENTRIES) {
+    const oldest = forecastCache.keys().next().value;
+    if (oldest !== undefined) forecastCache.delete(oldest);
+  }
+  forecastCache.set(key, { expiresAt: Date.now() + WEATHER_TTL_MS, value });
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function validTimeZone(value: unknown) {
+  if (typeof value !== "string") return "UTC";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return value;
+  } catch {
+    return "UTC";
+  }
+}
+
+function numberAt(values: unknown, index: number, length: number, nonnegative = false) {
+  if (!Array.isArray(values) || values.length !== length) return null;
+  const value: unknown = values[index];
+  return typeof value === "number" && Number.isFinite(value) && (!nonnegative || value >= 0)
+    ? value
+    : null;
+}
+
+function parseForecastSeries(raw: unknown): ForecastSeries {
+  const payload = asRecord(raw);
+  const timezone = validTimeZone(payload.timezone);
+  const hourly = asRecord(payload.hourly);
+  const times = hourly.time;
+  if (!Array.isArray(times)) return { timezone, rows: [] };
+
+  const rows: ForecastRow[] = [];
+  for (const [index, unixSeconds] of times.entries()) {
+    if (
+      typeof unixSeconds !== "number" ||
+      !Number.isInteger(unixSeconds) ||
+      Math.abs(unixSeconds) > 8.64e12
+    ) continue;
+    const readNumber = (key: string, nonnegative = true) =>
+      numberAt(hourly[key], index, times.length, nonnegative);
+    const visibility = readNumber("visibility");
+    const weatherCode = readNumber("weather_code");
+    const daylight = readNumber("is_day");
+
+    rows.push({
+      timeUtc: new Date(unixSeconds * 1000).toISOString(),
+      temperatureC: readNumber("temperature_2m", false),
+      precipitationMm: readNumber("precipitation"),
+      snowfallCm: readNumber("snowfall"),
+      visibilityKm: visibility === null ? null : visibility / 1000,
+      windSpeedKph: readNumber("wind_speed_10m"),
+      windGustKph: readNumber("wind_gusts_10m"),
+      weatherCode:
+        weatherCode !== null && Object.hasOwn(WEATHER_CODE_LABELS, weatherCode)
+          ? weatherCode
+          : null,
+      isDay: daylight === 1 ? true : daylight === 0 ? false : null,
+    });
+  }
+  rows.sort((a, b) => a.timeUtc.localeCompare(b.timeUtc));
+  return { timezone, rows };
 }
 
 function getBucketKey(coordinate: Coordinate) {
@@ -158,6 +199,7 @@ function describeWeatherCode(code: number | null) {
 async function fetchForecastSeries(
   coordinate: Coordinate,
   forecastDays: number,
+  deadline: AbortSignal,
 ): Promise<ForecastSeries> {
   const bucketKey = `${getBucketKey(coordinate)}:${forecastDays}`;
   const cached = getCachedValue(forecastCache, bucketKey);
@@ -166,10 +208,12 @@ async function fetchForecastSeries(
     return cached;
   }
 
+  deadline.throwIfAborted();
   const params = new URLSearchParams({
     latitude: coordinate.lat.toFixed(4),
     longitude: coordinate.lon.toFixed(4),
     timezone: "auto",
+    timeformat: "unixtime",
     forecast_days: String(forecastDays),
     hourly: [
       "temperature_2m",
@@ -187,42 +231,17 @@ async function fetchForecastSeries(
     headers: {
       Accept: "application/json",
     },
-    next: {
-      revalidate: 60 * 15,
-    },
+    // Cache only parsed forecasts, not malformed or unsuccessful provider responses.
+    signal: AbortSignal.any([deadline, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
+    cache: "no-store",
   });
 
   if (!response.ok) {
     throw new Error(`Weather request failed with status ${response.status}.`);
   }
 
-  const payload = (await response.json()) as OpenMeteoResponse;
-  const timezone = payload.timezone ?? "UTC";
-  const times = payload.hourly?.time ?? [];
-  const rows: ForecastRow[] = times.map((time, index) => ({
-    timeUtc: fromZonedTime(time, timezone).toISOString(),
-    temperatureC: payload.hourly?.temperature_2m?.[index] ?? null,
-    precipitationMm: payload.hourly?.precipitation?.[index] ?? null,
-    snowfallCm: payload.hourly?.snowfall?.[index] ?? null,
-    visibilityKm:
-      typeof payload.hourly?.visibility?.[index] === "number"
-        ? (payload.hourly?.visibility?.[index] ?? 0) / 1000
-        : null,
-    windSpeedKph: payload.hourly?.wind_speed_10m?.[index] ?? null,
-    windGustKph: payload.hourly?.wind_gusts_10m?.[index] ?? null,
-    weatherCode: payload.hourly?.weather_code?.[index] ?? null,
-    isDay:
-      typeof payload.hourly?.is_day?.[index] === "number"
-        ? payload.hourly?.is_day?.[index] === 1
-        : null,
-  }));
-
-  const series = {
-    timezone,
-    rows,
-  };
-
-  setCachedValue(forecastCache, bucketKey, WEATHER_TTL_MS, series);
+  const series = parseForecastSeries(await response.json());
+  if (series.rows.some(hasHazardData)) setCachedForecast(bucketKey, series);
 
   return series;
 }
@@ -252,6 +271,15 @@ function createUnavailableSnapshot(pointTimeZone: string): WeatherMatch {
   };
 }
 
+function hasHazardData(row: ForecastRow) {
+  return row.visibilityKm !== null ||
+    row.snowfallCm !== null ||
+    row.precipitationMm !== null ||
+    row.windSpeedKph !== null ||
+    row.windGustKph !== null ||
+    row.weatherCode !== null;
+}
+
 function matchForecastToEta(series: ForecastSeries, etaUtc: string): WeatherMatch {
   const etaTime = new Date(etaUtc).getTime();
   let bestRow: ForecastRow | null = null;
@@ -266,7 +294,7 @@ function matchForecastToEta(series: ForecastSeries, etaUtc: string): WeatherMatc
     }
   }
 
-  if (!bestRow || bestDistance > MAX_MATCH_DISTANCE_MS) {
+  if (!bestRow || !hasHazardData(bestRow) || bestDistance > MAX_MATCH_DISTANCE_MS) {
     return createUnavailableSnapshot(series.timezone);
   }
 
@@ -329,18 +357,13 @@ export async function resolveWeatherForSamples(samples: WeatherSampleInput[]) {
     return [];
   }
 
-  const etaTimes = samples.map((sample) => new Date(sample.etaUtc));
-  const firstEta = etaTimes.reduce((earliest, current) =>
-    current < earliest ? current : earliest,
-  );
-  const lastEta = etaTimes.reduce((latest, current) =>
-    current > latest ? current : latest,
-  );
-  const forecastDays = clamp(
-    differenceInCalendarDays(lastEta, firstEta) + 2,
-    1,
-    16,
-  );
+  const now = Date.now();
+  const lastEta = samples.reduce((latest, { etaUtc }) => {
+    const timestamp = Date.parse(etaUtc);
+    return Number.isFinite(timestamp) ? Math.max(latest, timestamp) : latest;
+  }, now);
+  // One extra day for the provider's location-specific midnight and next-hour matching.
+  const forecastDays = Math.min(16, Math.ceil((lastEta - now) / DAY_MS) + 2);
 
   const buckets = new Map<string, Coordinate>();
 
@@ -353,13 +376,18 @@ export async function resolveWeatherForSamples(samples: WeatherSampleInput[]) {
     buckets.set(getBucketKey(bucketCoordinate), bucketCoordinate);
   }
 
+  const deadline = AbortSignal.timeout(BATCH_TIMEOUT_MS);
   const forecastEntries = Array.from(buckets.entries());
   const forecasts = await runWithConcurrency(forecastEntries, 6, async ([key, coordinate]) => {
-    const forecast = await fetchForecastSeries(coordinate, forecastDays);
-    return [key, forecast] as const;
+    try {
+      const forecast = await fetchForecastSeries(coordinate, forecastDays, deadline);
+      return [key, forecast] as const;
+    } catch {
+      // The other locations still have usable coverage on a partial provider outage.
+      return [key, null] as const;
+    }
   });
   const forecastMap = new Map(forecasts);
-  const matchCache = new Map<string, WeatherMatch>();
 
   return samples.map((sample) => {
     const bucketCoordinate = {
@@ -367,23 +395,9 @@ export async function resolveWeatherForSamples(samples: WeatherSampleInput[]) {
       lon: Number(sample.coordinate.lon.toFixed(2)),
     };
     const bucketKey = getBucketKey(bucketCoordinate);
-    const hourKey = `${bucketKey}:${sample.etaUtc.slice(0, 13)}`;
-    const cachedMatch = matchCache.get(hourKey);
-
-    if (cachedMatch) {
-      return cachedMatch;
-    }
-
     const forecast = forecastMap.get(bucketKey);
-
-    if (!forecast) {
-      const unavailable = createUnavailableSnapshot("UTC");
-      matchCache.set(hourKey, unavailable);
-      return unavailable;
-    }
-
-    const match = matchForecastToEta(forecast, sample.etaUtc);
-    matchCache.set(hourKey, match);
-    return match;
+    return forecast
+      ? matchForecastToEta(forecast, sample.etaUtc)
+      : createUnavailableSnapshot("UTC");
   });
 }

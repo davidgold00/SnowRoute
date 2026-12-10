@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import { startTransition, useRef, useState } from "react";
 
+import { DepartureComparison, departureLabel } from "@/components/departure-comparison";
 import { RecommendationPill, RiskPill } from "@/components/status-pill";
 import { RouteForm, type EditableStop } from "@/components/route-form";
 import { SegmentTable } from "@/components/segment-table";
 import { SummaryPanel } from "@/components/summary-panel";
-import type { LocationSuggestion, RouteAnalysisResponse } from "@/lib/types";
+import type { DelayMinutes, LocationSuggestion, RouteAnalysisResponse } from "@/lib/types";
 
 const RouteMap = dynamic(() => import("@/components/route-map"), {
   ssr: false,
@@ -78,11 +79,7 @@ function formatLocalDateTime(date: Date) {
 
 function getDefaultDepartureTime() {
   const date = new Date();
-  date.setMinutes(Math.ceil(date.getMinutes() / 30) * 30 || 30, 0, 0);
-
-  if (date.getMinutes() === 0) {
-    date.setHours(date.getHours() + 1);
-  }
+  date.setMinutes(date.getMinutes() < 30 ? 30 : 60, 0, 0);
 
   return formatLocalDateTime(date);
 }
@@ -109,7 +106,18 @@ export function AnalyzeTripShell() {
   const [departureTimeLocal, setDepartureTimeLocal] = useState(() =>
     getDefaultDepartureTime(),
   );
-  const [analysis, setAnalysis] = useState<RouteAnalysisResponse | null>(null);
+  const [result, setResult] = useState<{
+    analysis: RouteAnalysisResponse;
+    routeName: string;
+  } | null>(null);
+  const [maxDelayMinutes, setMaxDelayMinutes] = useState<DelayMinutes>(120);
+  const [selectedDeparture, setSelectedDeparture] = useState<DelayMinutes>(0);
+  const activeDeparture = result?.analysis.departureWindows.find((window) => window.offsetMinutes === selectedDeparture);
+  const analysis = result && activeDeparture ? {
+    ...result.analysis,
+    ...activeDeparture,
+    route: { ...result.analysis.route, segments: activeDeparture.segments },
+  } : null;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [activeSampleId, setActiveSampleId] = useState<string | null>(null);
@@ -147,15 +155,15 @@ export function AnalyzeTripShell() {
 
     if (!origin.selected || !destination.selected || !departureTimeLocal || hasIncompleteWaypoint) {
       setAnalysisError(
-        "Select autocomplete suggestions for each stop and choose a departure time before analyzing.",
+        "Lock each stop using a search result or coordinates, then choose a departure time.",
       );
       return;
     }
 
     const departureDate = new Date(departureTimeLocal);
 
-    if (Number.isNaN(departureDate.getTime())) {
-      setAnalysisError("Departure time is not valid yet. Choose a new date and time.");
+    if (Number.isNaN(departureDate.getTime()) || formatLocalDateTime(departureDate) !== departureTimeLocal) {
+      setAnalysisError("That local time does not exist or is invalid. Choose a different time.");
       return;
     }
 
@@ -180,6 +188,7 @@ export function AnalyzeTripShell() {
           ),
           departureTimeUtc: departureDate.toISOString(),
           clientTimeZone,
+          maxDelayMinutes,
         }),
       });
 
@@ -195,8 +204,11 @@ export function AnalyzeTripShell() {
         nextAnalysis.samples[0],
       );
 
+      if (abortController.signal.aborted) return;
+      const routeName = `${origin.selected.label} to ${destination.selected.label}`;
       startTransition(() => {
-        setAnalysis(nextAnalysis);
+        setResult({ analysis: nextAnalysis, routeName });
+        setSelectedDeparture(0);
         setActiveSampleId(highestRiskSample?.id ?? null);
       });
     } catch (error) {
@@ -217,21 +229,24 @@ export function AnalyzeTripShell() {
     }
   }
 
-  const latestRouteName =
-    origin.selected?.label && destination.selected?.label
-      ? `${origin.selected.label} to ${destination.selected.label}`
-      : "Latest analyzed route";
+  function selectDeparture(offset: DelayMinutes) {
+    setSelectedDeparture(offset);
+    setActiveSampleId(null);
+  }
 
   const analysisSnapshot = analysis
     ? [
         {
           label: "Overall score",
-          value: analysis.summary.overallScore.toString(),
-          detail: analysis.summary.overallLabel,
+          value: analysis.summary.dataQuality.unmatchedSamples < analysis.samples.length
+            ? analysis.summary.overallScore.toString() : "Unavailable",
+          detail: analysis.summary.dataQuality.incompleteWeatherSamples > 0
+            ? "Incomplete forecast" : analysis.summary.overallLabel,
         },
         {
           label: "Worst segment",
-          value: analysis.summary.maxScore.toString(),
+          value: analysis.summary.dataQuality.unmatchedSamples < analysis.samples.length
+            ? analysis.summary.maxScore.toString() : "Unavailable",
           detail: analysis.summary.worstSegmentId ? "Flagged segment" : "No critical segment",
         },
         {
@@ -259,7 +274,7 @@ export function AnalyzeTripShell() {
                 Check the route before you go.
               </h1>
               <p className="max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
-                Enter the stops, lock the route with search suggestions, then review the
+                Enter the stops, lock the route with search results or coordinates, then review the
                 winter risk profile by checkpoint.
               </p>
             </div>
@@ -284,7 +299,7 @@ export function AnalyzeTripShell() {
         </header>
 
         {analysisError ? (
-          <div className="mt-6 rounded-2xl border border-rose-300/20 bg-[linear-gradient(135deg,rgba(251,113,133,0.14),rgba(255,255,255,0.03))] px-5 py-4 text-sm text-rose-50 shadow-[0_18px_48px_rgba(37,9,15,0.24)]">
+          <div role="alert" className="mt-6 rounded-2xl border border-rose-300/20 bg-[linear-gradient(135deg,rgba(251,113,133,0.14),rgba(255,255,255,0.03))] px-5 py-4 text-sm text-rose-50 shadow-[0_18px_48px_rgba(37,9,15,0.24)]">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="eyebrow text-rose-100/80">Analysis issue</p>
@@ -299,6 +314,9 @@ export function AnalyzeTripShell() {
           </div>
         ) : null}
 
+        {result && <DepartureComparison analysis={result.analysis} selected={selectedDeparture}
+          timeZone={clientTimeZone} onSelect={selectDeparture} />}
+
         {analysis ? (
           <section className="glass-panel mt-6 rounded-2xl p-5 lg:p-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -306,15 +324,15 @@ export function AnalyzeTripShell() {
                 <p className="eyebrow">Latest analysis</p>
                 <div>
                   <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                    {latestRouteName}
+                    {result?.routeName}
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-                    Focus on the overall score, the worst segment, and any flagged windows.
+                    {departureLabel(selectedDeparture)} · Weather and checkpoint details
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <RiskPill label={analysis.summary.overallLabel} />
+                {analysis.summary.dataQuality.incompleteWeatherSamples === 0 && <RiskPill label={analysis.summary.overallLabel} />}
                 <RecommendationPill recommendation={analysis.summary.recommendation} incomplete={analysis.summary.dataQuality.incompleteWeatherSamples > 0} />
               </div>
             </div>
@@ -341,6 +359,8 @@ export function AnalyzeTripShell() {
               waypoints={waypoints}
               departureTimeLocal={departureTimeLocal}
               timeZone={clientTimeZone}
+              maxDelayMinutes={maxDelayMinutes}
+              onMaxDelayChange={setMaxDelayMinutes}
               isSubmitting={isSubmitting}
               onOriginChange={(value) => handleStopChange(setOrigin, value)}
               onOriginSelect={(suggestion) => handleStopSelect(setOrigin, suggestion)}
@@ -374,7 +394,7 @@ export function AnalyzeTripShell() {
                 );
               }}
               onWaypointAdd={() => {
-                setWaypoints((currentWaypoints) => [...currentWaypoints, createWaypoint()]);
+                setWaypoints((currentWaypoints) => currentWaypoints.length < 8 ? [...currentWaypoints, createWaypoint()] : currentWaypoints);
               }}
               onWaypointRemove={(id) => {
                 setWaypoints((currentWaypoints) =>
