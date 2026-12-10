@@ -28,6 +28,13 @@ describe("ORS provider handling", () => {
     });
     expect(await getRouteDirections(stops)).toMatchObject({ distanceKm: 5 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.heigit.org/openrouteservice/v2/directions/driving-car/json",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ Authorization: "test-placeholder-not-a-key" }),
+      }),
+    );
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).coordinates).toEqual([
       [-120.2, 38.5], [-126.453, 43.252],
     ]);
@@ -66,6 +73,11 @@ describe("ORS provider handling", () => {
     const expected = [{ id: "montréal,-canada-45.5--73.57", label: "Montréal, Canada", lat: 45.5, lon: -73.57, country: "Canada", region: "Montréal" }];
     expect(await geocodeLocation(" Montréal ")).toEqual(expected);
     expect(await geocodeLocation("montréal")).toEqual(expected);
+    const [searchUrl, options] = fetchMock.mock.calls[0];
+    const url = new URL(searchUrl);
+    expect(url.origin + url.pathname).toBe("https://api.heigit.org/pelias/v1/search");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ text: "Montréal", size: "5" });
+    expect(options.headers.Authorization).toBe("test-placeholder-not-a-key");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

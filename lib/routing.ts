@@ -5,7 +5,7 @@ import { z } from "zod";
 import { decodePolyline } from "@/lib/polyline";
 import type { Coordinate, LocationSuggestion } from "@/lib/types";
 
-const ORS_BASE_URL = "https://api.openrouteservice.org";
+const HEIGIT_BASE_URL = "https://api.heigit.org";
 const GEOCODE_TTL_MS = 1000 * 60 * 60 * 12;
 const ROUTE_TTL_MS = 1000 * 60 * 10;
 const MAX_CACHE_ENTRIES = 256;
@@ -147,12 +147,11 @@ export async function geocodeLocation(query: string) {
   const params = new URLSearchParams({
     text: query.trim(),
     size: "5",
-    api_key: getOrsApiKey(),
   });
 
   const result = geocodeEnvelope.safeParse(await requestProvider(
-    `${ORS_BASE_URL}/geocode/search?${params}`,
-    { headers: { Accept: "application/json" } },
+    `${HEIGIT_BASE_URL}/pelias/v1/search?${params}`,
+    { headers: { Accept: "application/json", Authorization: getOrsApiKey() } },
     "Geocoding",
   ));
   if (!result.success) throw new Error("The geocoding provider returned an unexpected response.");
@@ -204,7 +203,7 @@ export async function getRouteDirections(stops: Coordinate[]) {
   }
 
   const result = directionsEnvelope.safeParse(await requestProvider(
-    `${ORS_BASE_URL}/v2/directions/driving-car/json`,
+    `${HEIGIT_BASE_URL}/openrouteservice/v2/directions/driving-car/json`,
     {
       method: "POST",
       headers: {
