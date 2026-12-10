@@ -1,4 +1,4 @@
-import { RecommendationPill, RiskPill } from "@/components/status-pill";
+import { RiskPill } from "@/components/status-pill";
 import { forecastLimit, forecastTier } from "@/lib/forecast-copy";
 import type { RouteAnalysisResponse } from "@/lib/types";
 
@@ -45,41 +45,8 @@ function buildQualityNotes(analysis: RouteAnalysisResponse) {
 export function SummaryPanel({
   analysis,
 }: {
-  analysis: RouteAnalysisResponse | null;
+  analysis: RouteAnalysisResponse;
 }) {
-  if (!analysis) {
-    return (
-      <aside className="glass-panel flex min-h-[420px] flex-col justify-between rounded-2xl p-6 lg:p-7">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200/80">
-            Trip Summary
-          </p>
-          <h2 className="text-2xl font-semibold tracking-tight text-white">
-            Ready when the route is
-          </h2>
-          <p className="max-w-md text-sm leading-6 text-slate-300">
-            Once you analyze a drive, SnowRoute will highlight the worst segment and the forecast windows worth checking.
-          </p>
-        </div>
-
-        <div className="grid gap-3">
-          {[
-            "Overall trip score blended from route average and worst segment.",
-            "Hazard windows merged across brief low-risk gaps to avoid noisy alerts.",
-            "Transparent factor explanations for snow, ice, visibility, wind, and night driving.",
-          ].map((item) => (
-            <div
-              key={item}
-              className="rounded-xl border border-white/10 bg-white/[0.025] px-4 py-4 text-sm text-slate-300"
-            >
-              {item}
-            </div>
-          ))}
-        </div>
-      </aside>
-    );
-  }
-
   const worstSegment = analysis.route.segments.find(
     (segment) => segment.id === analysis.summary.worstSegmentId,
   );
@@ -89,67 +56,12 @@ export function SummaryPanel({
   const tier = forecastTier(analysis.summary.recommendation, incomplete);
 
   return (
-    <aside className="glass-panel rounded-2xl p-6 lg:p-7">
-      <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-200/80">
-          Trip Summary
-        </p>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="text-4xl font-semibold leading-none tracking-tight text-white">
-              {noForecast ? "No forecast" : analysis.summary.overallScore}
-            </h2>
-            <p className="mt-2 text-sm text-slate-400">
-              modeled weather hazard across the sampled route (out of 100)
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            {!incomplete && <RiskPill label={analysis.summary.overallLabel} />}
-            <RecommendationPill recommendation={analysis.summary.recommendation} incomplete={incomplete} />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Distance</p>
-          <p className="mt-2 text-2xl font-semibold text-white">
-            {analysis.route.distanceKm.toFixed(0)} km
-          </p>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Duration</p>
-          <p className="mt-2 text-2xl font-semibold text-white">
-            {formatDuration(analysis.route.durationMinutes)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Average sample</p>
-          <p className="mt-2 text-2xl font-semibold text-white">
-            {noForecast ? "Unavailable" : analysis.summary.averageScore}
-          </p>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Worst segment</p>
-          <div className="mt-2 flex items-center gap-3">
-            <p className="text-2xl font-semibold text-white">{noForecast ? "Unavailable" : analysis.summary.maxScore}</p>
-            {worstSegment && !incomplete ? <RiskPill label={worstSegment.label} /> : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-6 rounded-xl border border-white/10 bg-[linear-gradient(160deg,rgba(139,232,199,0.14),rgba(255,255,255,0.03))] p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-100/80">
-          Forecast interpretation
-        </p>
-        <p className="mt-3 text-lg font-semibold text-white">
-          {tier.title}
-        </p>
-        <p className="mt-2 text-sm leading-6 text-slate-200">{forecastLimit}</p>
-        {incomplete && <p className="mt-2 text-sm font-semibold text-amber-100">
-          Some sampled locations lack forecast inputs. A low score may reflect missing data.
-        </p>}
-      </div>
+    <aside className="trip-summary">
+      <h2>Weather summary</h2>
+      <p className="summary-tier">{noForecast ? "Forecast unavailable" : tier.title}</p>
+      {incomplete && <p className="trip-alert">Forecast inputs are incomplete at {analysis.summary.dataQuality.incompleteWeatherSamples} of {analysis.samples.length} checkpoints.</p>}
+      {!incomplete && <p className="summary-score">{analysis.summary.overallScore}<small> / 100 modeled hazard</small></p>}
+      <p className="field-note">{forecastLimit}</p>
 
       <div className="mt-6 space-y-3">
         <div className="flex items-center justify-between">
@@ -184,13 +96,15 @@ export function SummaryPanel({
           </div>
         ) : (
           <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm text-slate-300">
-            No high-hazard windows were flagged in the available forecast inputs.
+            {noForecast ? "Hazard windows unavailable." : "No high-hazard windows flagged in available forecasts."}
           </div>
         )}
       </div>
 
       <div className="mt-6 space-y-3">
-        <p className="text-sm font-semibold text-white">Forecast quality notes</p>
+        <details open={incomplete || undefined}>
+        <summary>Forecast details</summary>
+        <p className="field-note">{formatDuration(analysis.route.durationMinutes)} drive · Average score {incomplete ? "unavailable" : analysis.summary.averageScore} · Worst segment {incomplete || !worstSegment ? "unavailable" : analysis.summary.maxScore}</p>
         <div className="space-y-2">
           {qualityNotes.map((note) => (
             <div
@@ -201,6 +115,7 @@ export function SummaryPanel({
             </div>
           ))}
         </div>
+        </details>
       </div>
     </aside>
   );

@@ -122,6 +122,7 @@ export function RiskTimeline({
             <ReferenceLine y={75} stroke="rgba(244,63,94,0.25)" strokeDasharray="4 4" />
             <Tooltip content={<TimelineTooltip />} cursor={{ stroke: "#95d5ff", strokeWidth: 1 }} />
             <Area
+              isAnimationActive={false}
               type="linear"
               connectNulls={false}
               dataKey="score"

@@ -1,3 +1,5 @@
+import "./planner.css";
+
 import type { Metadata } from "next";
 
 import { AnalyzeTripShell } from "@/components/analyze-trip-shell";

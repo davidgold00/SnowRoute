@@ -206,41 +206,6 @@ body::after {
   z-index: 1;
 }
 
-.route-builder-panel {
-  overflow: visible;
-}
-
-.route-builder-panel > .route-builder-header {
-  z-index: 20;
-}
-
-.route-builder-panel > .route-builder-locations {
-  position: relative;
-  z-index: 70;
-}
-
-.route-builder-panel > .route-builder-waypoints {
-  position: relative;
-  z-index: 50;
-}
-
-.route-builder-panel > .route-builder-actions {
-  position: relative;
-  z-index: 20;
-}
-
-.location-input {
-  z-index: 1;
-}
-
-.location-input--open {
-  z-index: 100;
-}
-
-.location-suggestions {
-  scrollbar-gutter: stable;
-}
-
 .snowfall {
   position: fixed;
   inset: 0;
