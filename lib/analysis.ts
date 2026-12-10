@@ -1,6 +1,6 @@
 import { formatInTimeZone } from "date-fns-tz";
 
-import { compareDepartures, DEPARTURE_OFFSETS, summarizeVisibility } from "@/lib/departures";
+import { checkDepartureCoverage, DEPARTURE_OFFSETS, summarizeVisibility } from "@/lib/departures";
 import { decodePolyline } from "@/lib/polyline";
 import { buildHazardWindows, buildTripSummary, scoreRouteSampleRisk } from "@/lib/risk";
 import { getRouteDirections } from "@/lib/routing";
@@ -76,6 +76,6 @@ export async function analyzeRoute(input: AnalyzeRouteInput): Promise<RouteAnaly
     hazardWindows: baseline.hazardWindows,
     summary: baseline.summary,
     departureWindows,
-    departureComparison: compareDepartures(departureWindows),
+    departureComparison: checkDepartureCoverage(departureWindows),
   };
 }

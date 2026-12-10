@@ -10,7 +10,7 @@
 | Unmatched places or disconnected roads | Allow explicit decimal coordinates, require a real routable path, and return useful errors without exposing credentials or upstream error text. | Public-coordinate fixture, request validation, and geocoder/router failure tests. |
 | Short routes and routes near the date line | Keep full checkpoint distance precision through segment construction and wrap longitude on the short path. | Interpolation and path tests. |
 | Mixed departure inputs or stale labels | Keep the compared geometry fixed, validate every departure against the horizon, and keep the route name from the actual analyzed request. | Endpoint tests plus desktop/mobile UI workflow. |
-| Overconfident departure guidance | Compare a strict one-mile threshold and require all windows to have visibility data within 30 minutes at every checkpoint. Do not treat the weather comparison as driving advice. | Unit tests for boundary, tie and abstention; independent held-out archive replay. |
+| Overconfident departure guidance | Show per-window counts below one mile. Warn when coverage is incomplete, and never rank or recommend a departure. | Unit and endpoint tests for threshold, coverage, and absence of ranking; independent held-out archive replay. |
 
 ## Where the audit stops
 

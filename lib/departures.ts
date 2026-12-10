@@ -20,19 +20,11 @@ export function summarizeVisibility(weather: VisibilityForecast[]) {
   return { coveredCheckpoints, lowVisibilityCheckpoints, totalCheckpoints: weather.length };
 }
 
-export function compareDepartures(windows: DepartureStatistics[]): DepartureComparison {
+export function checkDepartureCoverage(windows: DepartureStatistics[]): DepartureComparison {
   const [baseline] = windows;
-  if (windows.length < 2) return { status: "single-window", bestOffsetMinutes: null };
-  if (windows.some((window) => window.totalCheckpoints === 0 ||
-      window.totalCheckpoints !== baseline.totalCheckpoints ||
-      window.coveredCheckpoints !== window.totalCheckpoints)) {
-    return { status: "incomplete", bestOffsetMinutes: null };
-  }
-  const best = windows.reduce((a, b) =>
-    b.lowVisibilityCheckpoints < a.lowVisibilityCheckpoints ||
-    (b.lowVisibilityCheckpoints === a.lowVisibilityCheckpoints && b.offsetMinutes < a.offsetMinutes) ? b : a,
-  );
-  return best.lowVisibilityCheckpoints < baseline.lowVisibilityCheckpoints
-    ? { status: "lower-count", bestOffsetMinutes: best.offsetMinutes }
-    : { status: "no-improvement", bestOffsetMinutes: null };
+  if (windows.length < 2) return { status: "single-window" };
+  const complete = windows.every((window) => window.totalCheckpoints > 0 &&
+    window.totalCheckpoints === baseline.totalCheckpoints &&
+    window.coveredCheckpoints === window.totalCheckpoints);
+  return { status: complete ? "complete" : "incomplete" };
 }

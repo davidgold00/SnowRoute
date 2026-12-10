@@ -137,9 +137,9 @@ export type DepartureStatistics = {
   totalCheckpoints: number;
 };
 
-export type DepartureComparison =
-  | { status: "single-window" | "incomplete" | "no-improvement"; bestOffsetMinutes: null }
-  | { status: "lower-count"; bestOffsetMinutes: DelayMinutes };
+export type DepartureComparison = {
+  status: "single-window" | "incomplete" | "complete";
+};
 
 export type DepartureWindow = DepartureStatistics & {
   samples: RouteSample[];

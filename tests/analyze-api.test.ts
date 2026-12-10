@@ -53,7 +53,8 @@ describe("route analysis endpoint", () => {
     expect(baseline.samples[0].coordinate).toEqual(afterHour.samples[0].coordinate);
     expect(afterHour.samples.length).toBe(baseline.samples.length);
     expect(Date.parse(afterHour.samples.at(-1).etaUtc) - Date.parse(baseline.samples.at(-1).etaUtc)).toBe(3_600_000);
-    expect(result.departureComparison).toEqual({ status: "lower-count", bestOffsetMinutes: 60 });
+    expect(baseline.lowVisibilityCheckpoints).toBeGreaterThan(afterHour.lowVisibilityCheckpoints);
+    expect(result.departureComparison).toEqual({ status: "complete" });
   });
 
   it("returns only the planned trip with zero allowed wait", async () => {

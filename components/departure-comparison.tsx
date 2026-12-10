@@ -8,20 +8,22 @@ export function departureLabel(offset: DelayMinutes) {
 export function DepartureComparison({
   analysis, selected, timeZone, onSelect,
 }: {
-  analysis: RouteAnalysisResponse;
+  analysis: {
+    departureWindows: Pick<RouteAnalysisResponse["departureWindows"][number],
+      "offsetMinutes" | "departureTimeUtc" | "coveredCheckpoints" | "lowVisibilityCheckpoints" | "totalCheckpoints">[];
+    departureComparison: RouteAnalysisResponse["departureComparison"];
+  };
   selected: DelayMinutes;
   timeZone: string;
   onSelect: (offset: DelayMinutes) => void;
 }) {
   const { departureWindows, departureComparison } = analysis;
-  const baseline = departureWindows[0];
-  const lower = departureWindows.find((window) => window.offsetMinutes === departureComparison.bestOffsetMinutes);
   return (
     <section aria-labelledby="departure-comparison-title" className="glass-panel mt-6 rounded-2xl p-5 lg:p-6">
       <p className="eyebrow">Same route and forecast inputs</p>
       <h2 id="departure-comparison-title" className="mt-2 text-2xl font-semibold text-white">Departure windows</h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">
-        Compare checkpoints forecast to have less than 1 mile (1.61 km) of visibility. Select a window to inspect its map, weather hazard score and forecast gaps.
+        Weather comparison only. SnowRoute does not recommend a departure time. Select a window to inspect its forecast for visibility below 1 mile (1.61 km), snowfall, wind, and data gaps.
       </p>
       <div role="group" aria-label="Inspect a departure window" className="mt-4 grid gap-3 sm:grid-cols-3">
         {departureWindows.map((window) => (
@@ -38,15 +40,16 @@ export function DepartureComparison({
         ))}
       </div>
       <p role="status" className="mt-4 text-sm font-medium leading-6 text-cyan-100">
-        {lower
-          ? `${departureLabel(lower.offsetMinutes)} has ${baseline.lowVisibilityCheckpoints - lower.lowVisibilityCheckpoints} fewer forecast low-visibility checkpoints. Check other hazards separately.`
-          : departureComparison.status === "incomplete"
-            ? "Not ranked: at least one departure is missing a visibility forecast within 30 minutes of a checkpoint ETA."
-            : departureComparison.status === "no-improvement"
-              ? "None of the later windows tested reduces the forecast low-visibility count."
-              : "Only the planned departure was requested."}
+        {departureComparison.status === "incomplete"
+          ? "Coverage differs or is incomplete. Don’t compare these counts directly."
+          : departureComparison.status === "single-window"
+            ? "Only the planned departure was requested."
+            : "Visibility coverage is complete for the sampled checkpoints. A lower count does not mean safer roads."}
       </p>
-      <p className="mt-2 text-xs leading-5 text-slate-400">Experimental comparison. In a four-storm replay using NOAA forecasts and station observations, the rule missed its 20% improvement target. These are sampled forecasts, not road conditions, closures, or driving advice.</p>
+      <details className="mt-3 text-xs leading-5 text-slate-400">
+        <summary className="cursor-pointer">Why SnowRoute does not suggest when to leave</summary>
+        <p className="mt-1">In a four-storm replay, an archived forecast rule missed its 20% target. That test did not validate the live forecast or measure road conditions and closures.</p>
+      </details>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareDepartures, LOW_VISIBILITY_KM, summarizeVisibility } from "@/lib/departures";
+import { checkDepartureCoverage, LOW_VISIBILITY_KM, summarizeVisibility } from "@/lib/departures";
 import { parseCoordinateStop } from "@/lib/location-coordinates";
 import { sampleRoute } from "@/lib/sampling";
 import type { DelayMinutes } from "@/lib/types";
@@ -10,17 +10,16 @@ const window = (offsetMinutes: DelayMinutes, lowVisibilityCheckpoints: number, c
 });
 
 describe("departure comparison", () => {
-  it("ranks the smallest complete count and breaks a later tie toward the earlier departure", () => {
-    expect(compareDepartures([window(0, 5), window(60, 2), window(120, 2)]))
-      .toEqual({ status: "lower-count", bestOffsetMinutes: 60 });
+  it("reports complete coverage without ranking departure windows", () => {
+    expect(checkDepartureCoverage([window(0, 5), window(60, 2), window(120, 2)]))
+      .toEqual({ status: "complete" });
   });
-  it("does not rank a partial window, even if it has zero reported low-visibility counts", () => {
-    expect(compareDepartures([window(0, 5), window(60, 0, 11), window(120, 2)]))
-      .toEqual({ status: "incomplete", bestOffsetMinutes: null });
+  it("flags partial coverage even if a window reports zero low-visibility counts", () => {
+    expect(checkDepartureCoverage([window(0, 5), window(60, 0, 11), window(120, 2)]))
+      .toEqual({ status: "incomplete" });
   });
-  it("does not rank later options on a baseline tie nor when no wait is allowed", () => {
-    expect(compareDepartures([window(0, 0), window(60, 0), window(120, 1)]).status).toBe("no-improvement");
-    expect(compareDepartures([window(0, 2)]).status).toBe("single-window");
+  it("separates a single window without implying a comparison", () => {
+    expect(checkDepartureCoverage([window(0, 2)])).toEqual({ status: "single-window" });
   });
   it("counts the strict 1 mile threshold and rejects missing or distant data", () => {
     const point = (visibilityKm: number | null, matchDistanceMinutes = 0) => ({
