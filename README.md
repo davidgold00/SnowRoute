@@ -4,6 +4,12 @@ SnowRoute is a winter trip-planning prototype. It compares hourly forecasts with
 
 **The score is a forecast-based heuristic, not a road-safety rating.** It has not been validated against pavement observations, closures, or crashes. A low score cannot rule out icy roads, missing forecasts, or changing conditions.
 
+## Try the live planner
+
+[Open SnowRoute](https://snow-route.vercel.app/analyze-trip). No local setup or API key is needed to try the hosted planner. Enter two places (or decimal coordinates), select a departure time, and choose **Compare route weather**. Open **Departure options** to include later windows. The results show weather along the route and how much forecast coverage each window has; SnowRoute does not pick a departure for you.
+
+[Planner walkthrough and usability checks](docs/trip-planner-ux-audit.md)
+
 ## Compare departure windows
 
 Choose a planned departure and a maximum wait of zero, one or two hours. SnowRoute holds the route and travel-time estimate fixed, retrieves one weather series per rounded location for the analysis, and compares the ETA at each checkpoint under every option. The live provider blends forecast runs; this is a shared snapshot per location, not a claim that the live app uses one identified model issuance worldwide.
@@ -30,9 +36,9 @@ The comparison counts checkpoints below **1 mile of visibility**. A forecast mor
 - Zod for request validation
 - Vitest for unit coverage
 
-## Setup
+## Run locally
 
-Use Node.js 22.12 or newer. See the [reliability audit](docs/reliability-audit.md) for checks and limits.
+Local development needs a server-side OpenRouteService key. Use Node.js 22.12 or newer. See the [reliability audit](docs/reliability-audit.md) for checks and limits.
 
 1. Install dependencies:
 
