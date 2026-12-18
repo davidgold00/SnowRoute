@@ -66,7 +66,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fetch_forecast(task):
+def fetch_forecast(task, lookup=None):
     run, lead = task
     key = archive_key(run, lead)
     url = f"{FORECAST_ROOT}/{key}"
@@ -94,12 +94,15 @@ def fetch_forecast(task):
                 codes.codes_get(grib, "parameterNumber")) != (0, 19, 0):
                 raise ValueError("GRIB parameter does not match visibility")
             rows = {}
-            for st in STATIONS:
-                grid = codes.codes_grib_find_nearest(grib, st["lat"], st["lon"], npoints=1)[0]
-                value = float(grid.value)
-                if not math.isfinite(value) or not 0 <= value <= 160000 or grid.distance > 5:
-                    raise ValueError("Invalid station-grid visibility or distance")
-                rows[st["code"]] = {"visibility_m": round(value, 3), "grid_km": round(grid.distance, 3)}
+            if lookup is not None:
+                rows = lookup(codes, grib)
+            else:
+                for st in STATIONS:
+                    grid = codes.codes_grib_find_nearest(grib, st["lat"], st["lon"], npoints=1)[0]
+                    value = float(grid.value)
+                    if not math.isfinite(value) or not 0 <= value <= 160000 or grid.distance > 5:
+                        raise ValueError("Invalid station-grid visibility or distance")
+                    rows[st["code"]] = {"visibility_m": round(value, 3), "grid_km": round(grid.distance, 3)}
         finally:
             codes.codes_release(grib)
         return key, {"available_at_utc": available_at.isoformat(), "sha256": sha(body), "stations": rows}
