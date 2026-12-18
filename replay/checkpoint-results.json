@@ -1,0 +1,69 @@
+{
+  "decision": "forecast fidelity, not comparison to observations or travel advice",
+  "threshold_m": 1609.344,
+  "dense_points": 211,
+  "equal_point_budget": 16,
+  "target": 0.2,
+  "held_out": {
+    "proposed": 28,
+    "complete": 27,
+    "segments": 54,
+    "uniform_missed": 29,
+    "adaptive_missed": 21
+  },
+  "relative_missed_segment_reduction": 0.27586206896551724,
+  "target_met": false,
+  "leave_one_storm_out_relative_reduction": {
+    "2022 February winter storm": 0.07142857142857142,
+    "2022 December blizzard": 0.30434782608695654,
+    "2024 January winter storm": 0.2916666666666667,
+    "2024 March lake effect": 0.34615384615384615
+  },
+  "events": [
+    {
+      "event": "2024 Lake Erie lake effect",
+      "split": "development",
+      "proposed": 4,
+      "complete": 4,
+      "segments": 8,
+      "uniform_missed": 5,
+      "adaptive_missed": 3
+    },
+    {
+      "event": "2022 February winter storm",
+      "split": "holdout",
+      "proposed": 8,
+      "complete": 7,
+      "segments": 26,
+      "uniform_missed": 15,
+      "adaptive_missed": 8
+    },
+    {
+      "event": "2022 December blizzard",
+      "split": "holdout",
+      "proposed": 8,
+      "complete": 8,
+      "segments": 12,
+      "uniform_missed": 6,
+      "adaptive_missed": 5
+    },
+    {
+      "event": "2024 January winter storm",
+      "split": "holdout",
+      "proposed": 8,
+      "complete": 8,
+      "segments": 9,
+      "uniform_missed": 5,
+      "adaptive_missed": 4
+    },
+    {
+      "event": "2024 March lake effect",
+      "split": "holdout",
+      "proposed": 4,
+      "complete": 4,
+      "segments": 7,
+      "uniform_missed": 3,
+      "adaptive_missed": 4
+    }
+  ]
+}

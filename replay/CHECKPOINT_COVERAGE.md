@@ -4,6 +4,21 @@ An evenly sampled weather profile can miss a short patch of reduced visibility.
 This experiment checks whether moving some of the same budget of checkpoints
 finds more forecast patches. It does not recommend routes or departure times.
 
+## Result: keep the live sampler unchanged
+
+Adaptive spacing missed **21 versus 29** forecast segments at the same 16-point
+budget, a **27.6% reduction** on **27 of 28** held-out departures with paired
+coverage. This clears the numerical improvement threshold on complete cases,
+but not the full release gate. Four lead files for the February 4, 2022 12:00
+UTC departure arrived after decision time, so that departure was excluded.
+February contributed seven of the eight net gains; omitting it leaves only
+a **7.1%** reduction. The March storm worsened from three misses to four.
+
+[Aggregate replay results](checkpoint-results.json). All 160 surface-visibility
+message hashes matched the previously archived/source-linked replay packets.
+Neither the stronger complete-case result nor those receipts establish that
+the forecast was right. The current production sampler is unchanged.
+
 ## Method
 
 The benchmark uses the repository's prelisted winter storms and departures,
