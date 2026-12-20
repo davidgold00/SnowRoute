@@ -20,6 +20,8 @@ The comparison counts checkpoints below **1 mile of visibility**. A forecast mor
 
 ### Coverage and limits
 
+**Offline checkpoint experiment, not in the live planner.** At the same 16-point budget, adaptive sampling missed 21 low-visibility forecast segments versus 29 for uniform sampling on complete cases. The experiment used a dense archived forecast transect, not observations on actual roads. One departure was incomplete and one storm accounted for most of the improvement, so the live sampler remains unchanged. [Draft replay and release criteria](https://github.com/davidgold00/SnowRoute/pull/1)
+
 - Origin, destination and up to eight waypoints can use search results or decimal latitude/longitude. Routes require a connected path in OpenRouteService's driving graph and must be within [its hosted limits](https://openrouteservice.org/restrictions/). There is no straight-line fallback when directions fail.
 - Checkpoints sample the route; they do not cover every road segment. Arrival estimates assume constant progress by distance and do not capture traffic, waypoint dwell, closures or weather-related slowdowns.
 - All departures must be within 15 days. The provider may not have visibility for every location or lead time; a trip near the end of the horizon can extend beyond it. Missing values are not evidence of favorable weather.
