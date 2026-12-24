@@ -115,7 +115,7 @@ Risk labels:
 - `50-74`: High
 - `75-100`: Severe
 
-The trip view describes **lower, elevated, high, or severe modeled weather hazard**. When input weather is incomplete, the lowest tier is shown as **Incomplete forecast coverage** instead. These are descriptions of the model, not directions to drive, delay, or cancel. The existing API response codes and scoring thresholds are unchanged.
+The trip view describes **lower, elevated, high, or severe modeled weather hazard**. When input weather is incomplete, the lowest tier is shown as **Incomplete forecast coverage** instead. These are descriptions of the model, not directions to drive, delay, or cancel. For compatibility, the JSON `summary.recommendation` field still contains the legacy strings `Safe`, `Use caution`, `Delay recommended`, or `Avoid travel`. These labels are heuristic codes, not validated safety or departure advice. The UI maps them to the forecast hazard descriptions above using [`lib/forecast-copy.ts`](lib/forecast-copy.ts) and flags incomplete coverage. Integrations should retain this distinction and display coverage, rather than presenting the legacy strings as recommendations. The response codes and scoring thresholds are unchanged.
 
 ## Time-Aware Weather Matching
 
