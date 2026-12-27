@@ -1,0 +1,232 @@
+{
+  "coverage_routine": {
+    "2023": {
+      "matched": 774,
+      "missing_observation": 36
+    },
+    "2024": {
+      "matched": 780,
+      "missing_observation": 30
+    },
+    "2025": {
+      "matched": 780,
+      "missing_observation": 30
+    }
+  },
+  "coverage_speci_inclusive": {
+    "2023": {
+      "matched": 792,
+      "missing_observation": 18
+    },
+    "2024": {
+      "matched": 783,
+      "missing_observation": 27
+    },
+    "2025": {
+      "matched": 783,
+      "missing_observation": 27
+    }
+  },
+  "routine": {
+    "calibrated_equal_budget": {
+      "alerts": 13,
+      "false_alerts": 9,
+      "hits": 4,
+      "missed": 11,
+      "positives": 15,
+      "rows": 780
+    },
+    "gate_met": false,
+    "hit_gain_week_bootstrap_95": [
+      -3.0,
+      0.0
+    ],
+    "miss_reduction": -0.1,
+    "raw": {
+      "alerts": 13,
+      "false_alerts": 8,
+      "hits": 5,
+      "missed": 10,
+      "positives": 15,
+      "rows": 780
+    },
+    "regions": {
+      "Lake Erie": {
+        "calibrated": {
+          "alerts": 11,
+          "false_alerts": 7,
+          "hits": 4,
+          "missed": 5,
+          "positives": 9,
+          "rows": 258
+        },
+        "raw": {
+          "alerts": 10,
+          "false_alerts": 6,
+          "hits": 4,
+          "missed": 5,
+          "positives": 9,
+          "rows": 258
+        }
+      },
+      "New England": {
+        "calibrated": {
+          "alerts": 2,
+          "false_alerts": 2,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 261
+        },
+        "raw": {
+          "alerts": 2,
+          "false_alerts": 2,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 261
+        }
+      },
+      "Upper Midwest": {
+        "calibrated": {
+          "alerts": 0,
+          "false_alerts": 0,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 261
+        },
+        "raw": {
+          "alerts": 1,
+          "false_alerts": 0,
+          "hits": 1,
+          "missed": 2,
+          "positives": 3,
+          "rows": 261
+        }
+      }
+    },
+    "simple_2024": {
+      "alerts": 39,
+      "false_alerts": 31,
+      "hits": 8,
+      "missed": 13,
+      "positives": 21,
+      "rows": 780
+    },
+    "simple_2025": {
+      "alerts": 4,
+      "false_alerts": 2,
+      "hits": 2,
+      "missed": 13,
+      "positives": 15,
+      "rows": 780
+    },
+    "simple_threshold_m": 1000,
+    "test_days": 29,
+    "test_expected_pairs": 810,
+    "train_positives": 27,
+    "train_rows": 1554
+  },
+  "speci_inclusive": {
+    "calibrated_equal_budget": {
+      "alerts": 16,
+      "false_alerts": 9,
+      "hits": 7,
+      "missed": 14,
+      "positives": 21,
+      "rows": 783
+    },
+    "gate_met": false,
+    "hit_gain_week_bootstrap_95": [
+      -3.0,
+      0.0
+    ],
+    "miss_reduction": -0.07692307692307693,
+    "raw": {
+      "alerts": 16,
+      "false_alerts": 8,
+      "hits": 8,
+      "missed": 13,
+      "positives": 21,
+      "rows": 783
+    },
+    "regions": {
+      "Lake Erie": {
+        "calibrated": {
+          "alerts": 15,
+          "false_alerts": 8,
+          "hits": 7,
+          "missed": 8,
+          "positives": 15,
+          "rows": 261
+        },
+        "raw": {
+          "alerts": 13,
+          "false_alerts": 6,
+          "hits": 7,
+          "missed": 8,
+          "positives": 15,
+          "rows": 261
+        }
+      },
+      "New England": {
+        "calibrated": {
+          "alerts": 1,
+          "false_alerts": 1,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 261
+        },
+        "raw": {
+          "alerts": 2,
+          "false_alerts": 2,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 261
+        }
+      },
+      "Upper Midwest": {
+        "calibrated": {
+          "alerts": 0,
+          "false_alerts": 0,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 261
+        },
+        "raw": {
+          "alerts": 1,
+          "false_alerts": 0,
+          "hits": 1,
+          "missed": 2,
+          "positives": 3,
+          "rows": 261
+        }
+      }
+    },
+    "simple_2024": {
+      "alerts": 39,
+      "false_alerts": 31,
+      "hits": 8,
+      "missed": 10,
+      "positives": 18,
+      "rows": 783
+    },
+    "simple_2025": {
+      "alerts": 5,
+      "false_alerts": 2,
+      "hits": 3,
+      "missed": 18,
+      "positives": 21,
+      "rows": 783
+    },
+    "simple_threshold_m": 1000,
+    "test_days": 29,
+    "test_expected_pairs": 810,
+    "train_positives": 24,
+    "train_rows": 1575
+  }
+}
