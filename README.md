@@ -18,6 +18,10 @@ The comparison counts checkpoints below **1 mile of visibility**. A forecast mor
 
 **Historical test: 10% fewer observed low-visibility checkpoints, below the 20% target.** The rule using archived NOAA HRRR forecasts produced 9 versus 10 leaving at the planned time across 18 complete decisions on four held-out storms (72 checkpoints per option). Fixed one- and two-hour waits produced 7 and 8, respectively. Ten of 28 decisions lacked complete evidence and the improvement came from one decision. This is a regional test of the rule, not validation of live Open-Meteo forecasts, universal coverage, or safer driving. [Methods, source timestamps and reproducible data](replay/README.md)
 
+### Research extension: archived visibility calibration
+
+A separate [NOAA HRRR validation study](https://github.com/davidgold00/SnowRoute/pull/2) compared model-based visibility calibration with the raw forecast alert at nine airports across three regions. On 780 matched 2025 forecast-observation pairs, at the same 13 alerts, the raw threshold missed 10 of the 15 observed low-visibility pairs and calibration missed 11. The +25% improvement target failed. Only 15 pairs were positive, so the evidence is sparse. Retain the raw benchmark in this research replay. The live planner's default Open-Meteo forecasts are not pinned to HRRR; this does not validate their accuracy or road safety, and the live planner remains unchanged.
+
 ### Coverage and limits
 
 **Offline checkpoint experiment, not in the live planner.** At the same 16-point budget, adaptive sampling missed 21 low-visibility forecast segments versus 29 for uniform sampling on complete cases. The experiment used a dense archived forecast transect, not observations on actual roads. One departure was incomplete and one storm accounted for most of the improvement, so the live sampler remains unchanged. [Draft replay and release criteria](https://github.com/davidgold00/SnowRoute/pull/1)
