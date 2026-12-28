@@ -1,0 +1,230 @@
+{
+  "event_hours": {
+    "Lake Erie lake effect": 17,
+    "New England snow and ice": 7,
+    "Regional winter storm": 11,
+    "Southern Wisconsin storm": 3
+  },
+  "routine": {
+    "calibrated_equal_budget": {
+      "alerts": 52,
+      "false_alerts": 41,
+      "hits": 11,
+      "missed": 16,
+      "positives": 27,
+      "rows": 1020
+    },
+    "coverage": {
+      "matched": 1020,
+      "missing_observation": 6
+    },
+    "event_blocks": {
+      "Lake Erie lake effect": {
+        "calibrated": {
+          "alerts": 14,
+          "false_alerts": 13,
+          "hits": 1,
+          "missed": 2,
+          "positives": 3,
+          "rows": 459
+        },
+        "raw": {
+          "alerts": 14,
+          "false_alerts": 13,
+          "hits": 1,
+          "missed": 2,
+          "positives": 3,
+          "rows": 459
+        }
+      },
+      "New England snow and ice": {
+        "calibrated": {
+          "alerts": 16,
+          "false_alerts": 9,
+          "hits": 7,
+          "missed": 2,
+          "positives": 9,
+          "rows": 189
+        },
+        "raw": {
+          "alerts": 15,
+          "false_alerts": 7,
+          "hits": 8,
+          "missed": 1,
+          "positives": 9,
+          "rows": 189
+        }
+      },
+      "Regional winter storm": {
+        "calibrated": {
+          "alerts": 22,
+          "false_alerts": 19,
+          "hits": 3,
+          "missed": 9,
+          "positives": 12,
+          "rows": 294
+        },
+        "raw": {
+          "alerts": 21,
+          "false_alerts": 18,
+          "hits": 3,
+          "missed": 9,
+          "positives": 12,
+          "rows": 294
+        }
+      },
+      "Southern Wisconsin storm": {
+        "calibrated": {
+          "alerts": 0,
+          "false_alerts": 0,
+          "hits": 0,
+          "missed": 3,
+          "positives": 3,
+          "rows": 78
+        },
+        "raw": {
+          "alerts": 2,
+          "false_alerts": 0,
+          "hits": 2,
+          "missed": 1,
+          "positives": 3,
+          "rows": 78
+        }
+      }
+    },
+    "expected_pairs": 1026,
+    "hit_gain_event_bootstrap_95": [
+      -6.0,
+      0.0
+    ],
+    "leave_one_event_out_hit_gain": {
+      "Lake Erie lake effect": -3,
+      "New England snow and ice": -2,
+      "Regional winter storm": -3,
+      "Southern Wisconsin storm": -1
+    },
+    "miss_reduction": -0.23076923076923078,
+    "positive_event_blocks": 4,
+    "raw": {
+      "alerts": 52,
+      "false_alerts": 38,
+      "hits": 14,
+      "missed": 13,
+      "positives": 27,
+      "rows": 1020
+    },
+    "train_rows": 1554,
+    "unique_positive_station_hours": 9
+  },
+  "speci_inclusive": {
+    "calibrated_equal_budget": {
+      "alerts": 52,
+      "false_alerts": 41,
+      "hits": 11,
+      "missed": 25,
+      "positives": 36,
+      "rows": 1020
+    },
+    "coverage": {
+      "matched": 1020,
+      "missing_observation": 6
+    },
+    "event_blocks": {
+      "Lake Erie lake effect": {
+        "calibrated": {
+          "alerts": 14,
+          "false_alerts": 13,
+          "hits": 1,
+          "missed": 14,
+          "positives": 15,
+          "rows": 459
+        },
+        "raw": {
+          "alerts": 14,
+          "false_alerts": 13,
+          "hits": 1,
+          "missed": 14,
+          "positives": 15,
+          "rows": 459
+        }
+      },
+      "New England snow and ice": {
+        "calibrated": {
+          "alerts": 14,
+          "false_alerts": 8,
+          "hits": 6,
+          "missed": 3,
+          "positives": 9,
+          "rows": 189
+        },
+        "raw": {
+          "alerts": 15,
+          "false_alerts": 7,
+          "hits": 8,
+          "missed": 1,
+          "positives": 9,
+          "rows": 189
+        }
+      },
+      "Regional winter storm": {
+        "calibrated": {
+          "alerts": 23,
+          "false_alerts": 20,
+          "hits": 3,
+          "missed": 6,
+          "positives": 9,
+          "rows": 294
+        },
+        "raw": {
+          "alerts": 21,
+          "false_alerts": 18,
+          "hits": 3,
+          "missed": 6,
+          "positives": 9,
+          "rows": 294
+        }
+      },
+      "Southern Wisconsin storm": {
+        "calibrated": {
+          "alerts": 1,
+          "false_alerts": 0,
+          "hits": 1,
+          "missed": 2,
+          "positives": 3,
+          "rows": 78
+        },
+        "raw": {
+          "alerts": 2,
+          "false_alerts": 0,
+          "hits": 2,
+          "missed": 1,
+          "positives": 3,
+          "rows": 78
+        }
+      }
+    },
+    "expected_pairs": 1026,
+    "hit_gain_event_bootstrap_95": [
+      -6.0,
+      0.0
+    ],
+    "leave_one_event_out_hit_gain": {
+      "Lake Erie lake effect": -3,
+      "New England snow and ice": -1,
+      "Regional winter storm": -3,
+      "Southern Wisconsin storm": -2
+    },
+    "miss_reduction": -0.13636363636363635,
+    "positive_event_blocks": 4,
+    "raw": {
+      "alerts": 52,
+      "false_alerts": 38,
+      "hits": 14,
+      "missed": 22,
+      "positives": 36,
+      "rows": 1020
+    },
+    "train_rows": 1575,
+    "unique_positive_station_hours": 12
+  }
+}
