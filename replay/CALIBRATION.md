@@ -36,3 +36,37 @@ All 270 forecast fields and 27 observation files were successfully archived and 
 The calibrated ranking missed **10% more** positive pairs, rather than 25% fewer. The paired week-block hit-gain interval was -3 to 0 pairs. Lake Erie was unchanged (4 hits), New England had no hits from either, and the Upper Midwest lost the one raw hit. With SPECI included, the raw/calibrated counts were 8/7 hits at 16 alerts; the miss count went from 13 to 14. The gate fails both on performance and sample support. These counts are forecast-observation pairs, not unique incidents, checkpoint warnings, or travel outcomes.
 
 **Recommendation:** do not promote the calibration, infer a departure improvement, or change the live provider. This is a reproducible negative finding. A further study would need a prospectively broader, independent event sample and separately verified matching live source, not retuning these dates. Saved packet and exact offline scores: [calibration_packet.json](calibration_packet.json), [calibration_results.json](calibration_results.json).
+
+## Secondary storm-enriched sensitivity (no retuning)
+
+After the calendar study, four fixed regional winter-weather windows were chosen from NWS event summaries before acquiring secondary forecast or observation labels. All nine airports are sampled at 00, 06, 12 and 18 UTC on the inclusive dates below, even outside the local storm footprint; six valid hours shared with the original calendar are excluded. This yields 38 nonoverlapping valid hours, 114 distinct lead-specific fields, and 1,026 expected pairs. These are purposively selected events, not an independent representative sample or prevalence estimate.
+
+| Inclusive UTC dates, 2025 | NWS source | Retained hours |
+|---|---|---:|
+| Jan 1–5 | [Lake Erie lake effect](https://www.weather.gov/cle/event_20250105_LES) | 17 |
+| Feb 8–9 | [New England snow and ice](https://www.weather.gov/okx/20250208_09) | 7 |
+| Feb 12 | [Southern Wisconsin review](https://www.weather.gov/media/mkx/FebWinterEventsReview.pdf#page=1) | 3 |
+| Feb 15–17 | [Regional storm](https://www.weather.gov/index.php/btv/Strong-Winter-Storm-Produces-Plenty-Of-Snow-And-Wind-February-15th-16th-2025) | 11 |
+
+Refit the unchanged specification on the original 2023–24 data only (1,554 routine pairs, 1,575 SPECI-inclusive). Same observation QC, forecast receipts, thresholds, grid checks and aggregate matched-pool alert budget as the primary study. All 114 forecast fields and nine source CSVs were acquired and hashed; all nine annual observation hashes matched the original packet. Six pairs lacked a suitable observation, leaving 1,020/1,026 matched pairs.
+
+| Observation selection | Matched pairs | Positive pairs | Raw hits / missed | Calibrated hits / missed | Alerts in each arm |
+|---|---:|---:|---:|---:|---:|
+| Routine FM-15 | 1,020 | 27 | 14 / 13 | 11 / 16 | 52 |
+| FM-15 + FM-16 | 1,020 | 36 | 14 / 22 | 11 / 25 | 52 |
+
+Routine missed pairs increased **23.1%**; inclusive missed pairs increased 13.6%. Routine positives represent only nine distinct station-hours (12 inclusive), across all four event blocks. Raw-minus-calibrated routine hits by event were 0, 1, 2 and 0 in chronological event order. All leave-one-event-out hit differences favor raw (calibrated minus raw: -3, -2, -1, -3 in chronological event order). Exploratory four-event cluster resampling gave a 95% hit-gain interval of -6 to 0 for both observation selections. The aggregate alert budget is equal; individual event budgets can differ. Four weather blocks and repeated observations across leads cannot support a strong generalization.
+
+**Decision remains unchanged:** retain the uncorrected comparison as an offline benchmark; do not deploy the calibration or infer road safety or departure-time benefit. The secondary result reinforces the original failed gate but is not a new model-selection gate.
+
+Reproduce the committed packet and scores (tested with eccodes wrapper 2.51.0 / API 2.50.2, scikit-learn 1.8.0 and requests 2.34.2):
+
+```sh
+python replay/storm_sensitivity.py
+python -m unittest discover -s replay -v
+# Optional acquisition; incrementally saves independently completed records:
+python replay/storm_sensitivity.py --fetch --packet /tmp/storm-packet.json
+python replay/storm_sensitivity.py --packet /tmp/storm-packet.json
+```
+
+[Saved storm packet](storm_packet.json) and [exact replay scores](storm_results.json) are independent of the unchanged primary packet and scores.

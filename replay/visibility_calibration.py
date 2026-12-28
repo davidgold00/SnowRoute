@@ -40,7 +40,8 @@ def match(rows, mark, speci=False):
     return min(valid, key=lambda r: (abs(r[0]-mark), r[0], r[3] != "FM-15", r[1]), default=None)
 
 def observations(task):
-    st, year = task
+    st, year, *requested = task
+    marks = requested[0] if requested else targets(year)
     key = f"{year}/{st['isd']}.csv"
     try:
         with archive.get(f"{archive.OBS_ROOT}/{key}") as response:
@@ -53,7 +54,7 @@ def observations(task):
                 rows.append((archive.timestamp(row["DATE"]), int(v[0]), v[1], row["REPORT_TYPE"]))
         def selected(special):
             return {t.isoformat(): [r[0].isoformat(), *r[1:]]
-                    for t in targets(year) if (r:=match(rows,t,special))}
+                    for t in marks if (r:=match(rows,t,special))}
         return key, {"sha256":archive.sha(body),"routine":selected(False),"inclusive":selected(True)}
     except Exception as exc:
         return key, {"error": str(exc)}
@@ -69,10 +70,11 @@ def acquire(workers):
             if len(forecast)%30==0: print(f"{len(forecast)}/{len(tasks)} fields",flush=True)
     return {"forecast": forecast, "observation":obs}
 
-def pairs(packet, special=False):
+def pairs(packet, special=False, sample=None):
     data=[]
-    for year in YEARS:
-        for t in targets(year):
+    sample = {y: targets(y) for y in YEARS} if sample is None else sample
+    for year, marks in sample.items():
+        for t in marks:
             for st in STATIONS:
                 o=packet["observation"].get(f"{year}/{st['isd']}.csv",{}).get("inclusive" if special else "routine",{}).get(t.isoformat())
                 for lead in LEADS:
@@ -83,12 +85,13 @@ def pairs(packet, special=False):
                     data.append(dict(year=year,date=t.date().isoformat(),time=t.isoformat(),station=st["code"],region=st["region"],lead=lead,forecast=f["stations"][st["code"]]["visibility_m"],observed=o[1]))
     return data
 
-def coverage(packet, special=False):
+def coverage(packet, special=False, sample=None):
     from collections import Counter
     counts={}
-    for year in YEARS:
+    sample = {y: targets(y) for y in YEARS} if sample is None else sample
+    for year, marks in sample.items():
         c=Counter()
-        for t in targets(year):
+        for t in marks:
             for st in STATIONS:
                 obs=packet["observation"].get(f"{year}/{st['isd']}.csv",{}).get("inclusive" if special else "routine",{}).get(t.isoformat())
                 for lead in LEADS:
