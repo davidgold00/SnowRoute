@@ -2,7 +2,7 @@
 
 **Question:** At the moment a driver plans to leave, would a visibility-only rule that can wait at most two hours reduce the number of planned checkpoints with observed visibility below one statute mile, compared with leaving now?
 
-The replay uses measured NOAA station visibility, not simulated weather. The app and this replay use the same strict low-visibility objective and prefer the earliest departure when counts tie. The replay tests the decision rule, not the app's production forecast accuracy: it uses archived NOAA HRRR with verifiable availability, while the live app uses Open-Meteo. It does not establish which road conditions were drivable. Route closures, ice, traffic, pavement and drivers' actual decisions or safety are not measured.
+The replay uses measured NOAA station visibility, not simulated weather. The replay selects the earliest minimum when counts tie. The live app shows the same low-visibility counts in chronological order without selecting or recommending a departure. The replay tests the decision rule, not the app's production forecast accuracy: it uses archived NOAA HRRR with verifiable availability, while the live app uses Open-Meteo. It does not establish which road conditions were drivable. Route closures, ice, traffic, pavement and drivers' actual decisions or safety are not measured.
 
 ## Result: 10% fewer low-visibility checkpoints, short of the 20% target
 

@@ -16,5 +16,5 @@
 
 - The rough arrival model still assumes constant speed by distance through the trip. It does not estimate stop duration, current traffic or delays from weather.
 - The comparison does not establish live Open-Meteo forecast accuracy, local road visibility away from stations, pavement, closures or crash risk. The [replay](../replay/README.md) uses archived HRRR forecasts and recorded NOAA visibility, and missed the success target.
-- The live Open-Meteo forecast response was checked for an Ann Arbor location. Routing/geocoding were tested with provider-shaped responses, not a live authenticated OpenRouteService call. A route still depends on provider graph coverage, distance and service limits.
+- The live Open-Meteo forecast response was checked for an Ann Arbor location. Routing/geocoding were tested with provider-shaped responses, not a live authenticated openrouteservice call through HeiGIT. A route still depends on provider graph coverage, distance and service limits.
 - For public hosting, set deployment-specific rate limits or authenticated access as appropriate to protect provider quotas. Tests of request and cache limits do not establish high-volume capacity.

@@ -20,13 +20,13 @@ The comparison counts checkpoints below **1 mile of visibility**. A forecast mor
 
 ### Research extension: archived visibility calibration
 
-A separate [NOAA HRRR validation study](https://github.com/davidgold00/SnowRoute/pull/2) compared model-based visibility calibration with the raw forecast alert at nine airports across three regions. On 780 matched 2025 forecast-observation pairs, at the same 13 alerts, the raw threshold missed 10 of the 15 observed low-visibility pairs and calibration missed 11. The +25% improvement target failed. Only 15 pairs were positive, so the evidence is sparse. Retain the raw benchmark in this research replay. The live planner's default Open-Meteo forecasts are not pinned to HRRR; this does not validate their accuracy or road safety, and the live planner remains unchanged.
+A separate [NOAA HRRR validation study](https://github.com/davidgold00/SnowRoute/pull/2) compared model-based visibility calibration with the raw forecast alert at nine airports across three regions. On 780 matched 2025 forecast-observation pairs, at the same 13 alerts, the raw threshold missed 10 of the 15 observed low-visibility pairs and calibration missed 11. The +25% improvement target failed. Only 15 pairs were positive, so the evidence is sparse. The draft also reports a separate storm-enriched sensitivity: at 52 alerts per method, calibration missed 16 of 27 routine-observation positives versus 13 for the raw threshold. These are repeated forecast-observation pairs, not unique incidents. Retain the raw benchmark in this research replay. The live planner's default Open-Meteo forecasts are not pinned to HRRR; this does not validate their accuracy or road safety, and the live planner remains unchanged.
 
 ### Coverage and limits
 
 **Offline checkpoint experiment, not in the live planner.** At the same 16-point budget, adaptive sampling missed 21 low-visibility forecast segments versus 29 for uniform sampling on complete cases. The experiment used a dense archived forecast transect, not observations on actual roads. One departure was incomplete and one storm accounted for most of the improvement, so the live sampler remains unchanged. [Draft replay and release criteria](https://github.com/davidgold00/SnowRoute/pull/1)
 
-- Origin, destination and up to eight waypoints can use search results or decimal latitude/longitude. Routes require a connected path in OpenRouteService's driving graph and must be within [its hosted limits](https://openrouteservice.org/restrictions/). There is no straight-line fallback when directions fail.
+- Origin, destination and up to eight waypoints can use search results or decimal latitude/longitude. Routes require a connected path in the openrouteservice driving graph and must be within [the hosted limits](https://openrouteservice.org/restrictions/). There is no straight-line fallback when directions fail.
 - Checkpoints sample the route; they do not cover every road segment. Arrival estimates assume constant progress by distance and do not capture traffic, waypoint dwell, closures or weather-related slowdowns.
 - All departures must be within 15 days. The provider may not have visibility for every location or lead time; a trip near the end of the horizon can extend beyond it. Missing values are not evidence of favorable weather.
 - Route and search inputs are sent to the routing provider. Rounded checkpoints are sent to the forecast provider. No credentials belong in the repository or browser.
@@ -36,7 +36,7 @@ A separate [NOAA HRRR validation study](https://github.com/davidgold00/SnowRoute
 - Next.js App Router with TypeScript strict mode
 - Tailwind CSS for layout and visual system
 - Leaflet + OpenStreetMap tiles for the route map
-- OpenRouteService for geocoding and directions
+- openrouteservice via HeiGIT for geocoding and directions
 - Open-Meteo for hourly forecast data
 - Recharts for the risk timeline
 - Zod for request validation
@@ -44,7 +44,7 @@ A separate [NOAA HRRR validation study](https://github.com/davidgold00/SnowRoute
 
 ## Run locally
 
-Local development needs a server-side OpenRouteService key. Use Node.js 22.12 or newer. See the [reliability audit](docs/reliability-audit.md) for checks and limits.
+Local development needs a server-side openrouteservice API key for the HeiGIT-hosted endpoints. Use Node.js 22.12 or newer. See the [reliability audit](docs/reliability-audit.md) for checks and limits.
 
 1. Install dependencies:
 
@@ -82,14 +82,16 @@ The app is organized by responsibility so the domain logic stays portable and te
 - `lib/polyline.ts`: encoded polyline decoding
 - `lib/sampling.ts`: route interpolation, cumulative distances, and ETA sampling
 - `lib/weather.ts`: Open-Meteo normalization, timezone-aware matching, caching, and concurrency control
-- `lib/risk.ts`: explainable winter risk scoring, hazard-window grouping, and trip recommendations
+- `lib/risk.ts`: explainable weather-hazard scoring and legacy response labels
 - `lib/analysis.ts`: orchestration layer that turns a route request into one normalized analysis payload
 
 ## API Choices
 
-### OpenRouteService
+### openrouteservice via HeiGIT
 
-OpenRouteService was chosen for two reasons:
+The server calls the [HeiGIT API](https://api.heigit.org/) for openrouteservice directions and Pelias geocoding. The environment variable remains `ORS_API_KEY` for compatibility; keep the key on the server. The old `api.openrouteservice.org` host is deprecated. [Migration notice](https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912/).
+
+The service provides:
 
 - It offers real directions and geocoding with a single API key and low setup friction.
 - Its directions response includes encoded geometry that is straightforward to decode and sample.
@@ -153,7 +155,7 @@ Covered areas:
 - duplicate coordinate handling
 - risk labels and score thresholds
 - icing, wind, visibility, night-driving, and severe weather boosts
-- hazard window grouping and recommendation escalation
+- hazard window grouping and legacy response labels
 
 ## Future Improvements
 
